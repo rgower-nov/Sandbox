@@ -6,25 +6,27 @@
   <title>Projects | Finance Platform</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body data-page="projects">
+<body>
   <div class="layout">
     <aside class="sidebar">
-      <nav>
-        <a href="./"\1">Finance Platform</a>
+      <div class="brand"><h1>Finance Platform</h1></div>
+      <nav class="nav">
         <ul>
-          <li><a href="./"\1" class="active">Projects</a></li>
-          <li><a href="./"\1">Revenue</a></li>
-          <li><a href="./"\1">Resourcing</a></li>
-          <li><a href="./"\1">Budgeting</a></li>
-          <li><a href="./"\1">Capacity</a></li>
-          <li><a href="./"\1">Data</a></li>
+          <li><a href="./projects.html" class="active">📊 Projects</a></li>
+          <li><a href="./revenue.html">💰 Revenue</a></li>
+          <li><a href="./resourcing.html">👥 Resourcing</a></li>
+          <li><a href="./budgeting.html">💳 Budgeting</a></li>
+          <li><a href="./capacity-people.html">📈 Capacity</a></li>
+          <li><a href="./data.html">⚙️ Data</a></li>
         </ul>
       </nav>
     </aside>
-    <main>
+    <main class="main">
       <h1>Accounts & Projects</h1>
-      <div id="projects-summary" class="chart-container"></div>
-      <div id="projects-detail"></div>
+      <div class="card">
+        <p>Projects dashboard content goes here.</p>
+        <div id="projects-summary"></div>
+      </div>
     </main>
   </div>
   <script src="./data.js"></script>

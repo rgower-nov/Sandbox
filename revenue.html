@@ -6,28 +6,27 @@
   <title>Revenue | Finance Platform</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body data-page="revenue">
+<body>
   <div class="layout">
     <aside class="sidebar">
-      <nav>
-        <a href="./"\1">Finance Platform</a>
+      <div class="brand"><h1>Finance Platform</h1></div>
+      <nav class="nav">
         <ul>
-          <li><a href="./"\1">Projects</a></li>
-          <li><a href="./"\1" class="active">Revenue</a></li>
-          <li><a href="./"\1">Resourcing</a></li>
-          <li><a href="./"\1">Budgeting</a></li>
-          <li><a href="./"\1">Capacity</a></li>
-          <li><a href="./"\1">Data</a></li>
+          <li><a href="./projects.html">📊 Projects</a></li>
+          <li><a href="./revenue.html" class="active">💰 Revenue</a></li>
+          <li><a href="./resourcing.html">👥 Resourcing</a></li>
+          <li><a href="./budgeting.html">💳 Budgeting</a></li>
+          <li><a href="./capacity-people.html">📈 Capacity</a></li>
+          <li><a href="./data.html">⚙️ Data</a></li>
         </ul>
       </nav>
     </aside>
-    <main>
+    <main class="main">
       <h1>Revenue Tracking</h1>
-      <div id="revenue-kpis"></div>
-      <div id="revenue-chart" class="chart-container"></div>
-      <div id="revenue-readout"></div>
-      <input type="text" id="revenue-target" placeholder="Year-end target">
-      <div id="revenue-insights"></div>
+      <div class="card">
+        <p>Revenue dashboard content goes here.</p>
+        <div id="revenue-chart"></div>
+      </div>
     </main>
   </div>
   <script src="./data.js"></script>
