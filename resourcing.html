@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resourcing | Finance Platform</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="resourcing">
+  <div class="layout">
+    <aside class="sidebar">
+      <nav>
+        <a href="index.html">Finance Platform</a>
+        <ul>
+          <li><a href="projects.html">Projects</a></li>
+          <li><a href="revenue.html">Revenue</a></li>
+          <li><a href="resourcing.html" class="active">Resourcing</a></li>
+          <li><a href="budgeting.html">Budgeting</a></li>
+          <li><a href="capacity-people.html">Capacity</a></li>
+          <li><a href="data.html">Data</a></li>
+        </ul>
+      </nav>
+    </aside>
+    <main>
+      <h1>Resourcing & Team</h1>
+      <div id="resourcing-summary"></div>
+      <div id="team-timeline" class="chart-container"></div>
+      <table id="leavers-table">
+        <thead><tr><th>Name</th><th>End Date</th></tr></thead>
+        <tbody id="leavers-body"></tbody>
+      </table>
+      <div id="resourcing-detail"></div>
+    </main>
+  </div>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

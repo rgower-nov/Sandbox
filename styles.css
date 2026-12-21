@@ -1,0 +1,18 @@
+/* Novatus Advisory | Finance Platform - Design System */
+:root {
+  --color-moss: #ACB74A;
+  --color-sky: #85A8E3;
+  --color-clay: #E2832E;
+  --color-ink: #263038;
+  --color-paper: #F6F4F0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.sidebar { background: var(--color-ink); color: white; }
+.card { background: white; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; }
+.chart-container { background: white; padding: 20px; border-radius: 8px; }
