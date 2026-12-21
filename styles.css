@@ -1,18 +1,1281 @@
-/* Novatus Advisory | Finance Platform - Design System */
+/* =========================================================
+   Advisory | Finance Platform – design system
+   ---------------------------------------------------------
+   Palette
+     --ink      #263038  primary dark: sidebar, headings, body text
+     --paper    #F6F4F0  page background
+     --moss     #ACB74A  primary accent: active state, positive, CTA
+     --sky      #85A8E3  secondary accent: informational, neutral data
+     --clay     #E2832E  attention accent: pipeline, warnings, highlights
+   Rule of thumb: ink + paper carry 90% of the UI. Moss is the
+   single "brand" accent. Sky and clay appear only as data colour.
+
+   Contents
+     1. Tokens & base
+     2. Sidebar
+     3. Page frame (topbar, content)
+     4. Buttons
+     5. Cards, grids & section headings
+     6. Tags & KPIs
+     7. Tables
+     8. Charts
+     9. Modals & forms
+   ========================================================= */
+
+/* ---------- 1. Tokens & base ---------- */
 :root {
-  --color-moss: #ACB74A;
-  --color-sky: #85A8E3;
-  --color-clay: #E2832E;
-  --color-ink: #263038;
-  --color-paper: #F6F4F0;
+  --ink: #263038;
+  --ink-2: #3a4650;          /* lighter ink for secondary text */
+  --ink-3: #7b858d;          /* muted text, labels */
+  --paper: #F6F4F0;
+  --paper-2: #EDEAE3;        /* subtle fills */
+  --line: #E2DDD3;           /* borders & dividers */
+  --white: #FFFFFF;
+  --moss: #ACB74A;
+  --moss-soft: #E9EDCF;
+  --moss-ink: #5f6a1e;
+  --sky: #85A8E3;
+  --sky-soft: #DDE7F7;
+  --sky-ink: #2f4f86;
+  --clay: #E2832E;
+  --clay-soft: #F9E3D1;
+  --clay-ink: #8a4a12;
+
+  --sidebar-w: 240px;
+  --radius: 10px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(38,48,56,0.04), 0 4px 16px rgba(38,48,56,0.05);
+  --shadow-sm: 0 1px 2px rgba(38,48,56,0.06);
+  --shadow-lg: 0 12px 40px rgba(38,48,56,0.18);
+  --focus: 0 0 0 3px rgba(133,168,227,0.45);
+
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: var(--color-paper);
-  color: var(--color-ink);
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  display: flex;
+  -webkit-font-smoothing: antialiased;
 }
 
-.sidebar { background: var(--color-ink); color: white; }
-.card { background: white; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; }
-.chart-container { background: white; padding: 20px; border-radius: 8px; }
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- 2. Sidebar ---------- */
+.sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: var(--ink);
+  color: var(--white);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px 28px;
+}
+/* The artwork is cropped to the mark itself, with no transparent padding, so
+   its left edge lines up with .brand-sub below without any offset here.
+   Height follows the image rather than being pinned, to keep its proportions. */
+.brand-logo { width: 100%; max-width: 184px; height: auto; display: block; }
+.brand-sub {
+  white-space: nowrap;
+  color: rgba(255,255,255,0.7);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.4);
+  padding: 8px 12px 6px;
+}
+.nav-label + .nav-label,
+.nav a + .nav-label { margin-top: 10px; }
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255,255,255,0.72);
+  text-decoration: none;
+  padding: 9px 24px;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  position: relative;
+  transition: background 120ms ease, color 120ms ease;
+}
+.nav a:hover { background: rgba(255,255,255,0.06); color: var(--white); }
+.nav a.active { background: rgba(255,255,255,0.08); color: var(--white); }
+.nav a.active::before {
+  content: "";
+  position: absolute;
+  left: -20px; top: 8px; bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--moss);
+}
+.nav-icon {
+  width: 18px; height: 18px;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.14);
+  flex-shrink: 0;
+  transition: background 120ms ease;
+}
+.nav a.active .nav-icon { background: var(--moss); }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 12px 0;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.72);
+}
+.sidebar-user { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.sidebar-user-name { color: var(--white); font-weight: 500; }
+.sidebar-user-role { font-size: 11px; color: rgba(255,255,255,0.5); }
+.avatar {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--sky);
+  flex-shrink: 0;
+}
+
+/* ---------- 3. Page frame ---------- */
+.main {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 82px;
+  padding: 20px 40px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.topbar h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.topbar .subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.topbar-actions { display: flex; gap: 10px; flex-shrink: 0; }
+
+.content { padding: 32px 40px 48px; }
+.content > * + * { margin-top: 20px; }
+
+/* ---------- 4. Buttons ---------- */
+.btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, filter 120ms ease;
+}
+.btn:hover { background: var(--paper-2); border-color: #d6d0c4; }
+.btn.primary { background: var(--moss); border-color: var(--moss); color: var(--ink); font-weight: 600; }
+.btn.primary:hover { background: var(--moss); filter: brightness(0.95); }
+
+/* ---------- 5. Cards, grids & section headings ---------- */
+.grid { display: grid; gap: 20px; }
+.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
+  .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.card {
+  min-width: 0;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px 24px;
+}
+
+/* Title inside a card */
+.card-title {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.card-subtitle { margin: 0 0 16px; font-size: 13px; color: var(--ink-3); }
+.card-title + .card-subtitle { margin-top: -8px; }
+
+/* The same element used as a standalone section heading above a card */
+.content > .card-title {
+  margin: 34px 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.content > .card-title:first-child { margin-top: 0; }
+.content > .card-title + .card { margin-top: 0; }
+
+/* Empty placeholder region inside a card – for wireframing */
+.placeholder {
+  min-height: 120px;
+  border: 1.5px dashed var(--line);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-3);
+  font-size: 13px;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 10px,
+    rgba(38,48,56,0.02) 10px 20px
+  );
+}
+.placeholder.tall { min-height: 280px; }
+
+/* Empty state text for tables and board columns */
+.empty-state {
+  color: var(--ink-3);
+  font-size: 13px;
+  padding: 18px 0;
+  text-align: center;
+}
+
+/* ---------- 6. Tags & KPIs ---------- */
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.tag.moss { background: var(--moss-soft); color: var(--moss-ink); }
+.tag.sky  { background: var(--sky-soft);  color: var(--sky-ink); }
+.tag.clay { background: var(--clay-soft); color: var(--clay-ink); }
+.tag.ink  { background: var(--paper-2);   color: var(--ink-2); }
+
+.kpi-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink-3);
+}
+.kpi-value {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A KPI card whose label may wrap: the value is pushed to the bottom so the
+   figures stay on one line across the row however long the labels are. */
+.kpi-card { position: relative; display: flex; flex-direction: column; height: 100%; }
+.kpi-card .kpi-value { margin-top: auto; padding-top: 10px; }
+/* Keep the label clear of the corner icon so it wraps before reaching it.
+   Only the Revenue tiles carry an icon, so only they reserve the space. */
+
+/* Info icon for figures whose definition isn't self-evident. Pinned to the
+   card corner so its position never depends on how long the label is. */
+.kpi-info {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  display: inline-flex;
+  outline: none;
+}
+.kpi-info-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 700;
+  font-style: italic;
+  font-family: Georgia, serif;
+  cursor: help;
+  transition: background 120ms ease, color 120ms ease;
+}
+.kpi-info:hover .kpi-info-icon,
+.kpi-info:focus-visible .kpi-info-icon { background: var(--sky); color: var(--white); }
+.kpi-info-tooltip {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 8px);
+  right: -6px;
+  width: 220px;
+  padding: 9px 11px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+.kpi-info:hover .kpi-info-tooltip,
+.kpi-info:focus-visible .kpi-info-tooltip { opacity: 1; visibility: visible; }
+
+/* Clickable summary tile — same look as .card, but interactive. */
+.kpi-tile {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px 24px;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+.kpi-tile:hover { border-color: #cdc5b5; box-shadow: 0 2px 10px rgba(38,48,56,0.10); }
+.kpi-tile:focus-visible { outline: none; border-color: var(--sky); box-shadow: var(--focus); }
+.kpi-tile.active {
+  border-color: var(--moss);
+  box-shadow: inset 0 0 0 1px var(--moss);
+}
+.kpi-tile.active .kpi-value { color: var(--moss-ink); }
+/* A tile that is also a KPI card needs the card's column layout, so its
+   figure bottom-aligns with the static tiles beside it. */
+.kpi-tile.kpi-card { display: flex; }
+
+/* Footer slot. Every tile in a row reserves it, filled or not, so the figures
+   sit at the same height whether or not a tile has an action. */
+.kpi-foot {
+  display: flex;
+  align-items: center;
+  min-height: 17px;
+  margin-top: 10px;
+}
+/* An explicit labelled action: a caret alone doesn't read as clickable. */
+.kpi-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--moss-ink);
+}
+.kpi-action-caret { font-size: 9px; line-height: 1; }
+.kpi-tile:hover .kpi-action { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- 7. Tables ---------- */
+.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.data-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  padding: 0 12px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--paper-2);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr:hover td { background: rgba(38,48,56,0.02); }
+.cell-strong { font-weight: 600; }
+.muted-note { color: var(--ink-3); font-size: 12px; margin-left: 4px; }
+
+/* ---------- Projects tab ---------- */
+.client-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+
+/* Live clients: a grid of account cards, the selected one opened out below. */
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 16px;
+}
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.account-card:hover { border-color: #cdc5b5; box-shadow: 0 2px 10px rgba(38,48,56,0.10); }
+.account-card:focus-visible { outline: none; border-color: var(--sky); box-shadow: var(--focus); }
+.account-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.account-card-value {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.account-card-value span {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+.account-share { height: 4px; border-radius: 2px; background: var(--paper-2); overflow: hidden; }
+.account-share span { display: block; height: 100%; border-radius: 2px; background: var(--moss); }
+.account-share-label { margin-top: -6px; font-size: 11px; color: var(--ink-3); }
+.account-card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--paper-2);
+}
+.account-card-stats strong { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.account-card-stats span { font-size: 11px; color: var(--ink-3); }
+/* A single client's view: summary, two distributions, then the full lists. */
+.client-view { display: flex; flex-direction: column; gap: 16px; }
+.back-link {
+  align-self: flex-start;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-3);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.back-link:hover { color: var(--moss-ink); }
+.client-view-title { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+/* Summary: one hero figure beside a tidy grid of the rest. */
+.client-summary { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: 32px; align-items: center; }
+.client-hero { padding-right: 32px; border-right: 1px solid var(--paper-2); }
+.client-hero-value {
+  margin-top: 6px;
+  font-size: 38px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.client-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 28px; }
+.client-stats .kpi-value { font-size: 20px; }
+@media (max-width: 900px) {
+  .client-summary { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .client-hero { padding: 0 0 20px; border-right: none; border-bottom: 1px solid var(--paper-2); }
+}
+@media (max-width: 560px) { .client-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi-sub { margin-top: 2px; font-size: 12px; color: var(--ink-3); }
+.panel-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.panel-note { margin: 4px 0 14px; font-size: 12px; color: var(--ink-3); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.client-mix { gap: 16px; }
+@media (max-width: 760px) { .client-mix { grid-template-columns: minmax(0, 1fr); } }
+
+/* Proportional bar + legend, for size bands and seniority. */
+.stack { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--paper-2); }
+.stack span { display: block; height: 100%; }
+.seg-0 { background: var(--ink); }
+.seg-1 { background: var(--sky); }
+.seg-2 { background: var(--moss); }
+.seg-3 { background: var(--clay); }
+.seg-4 { background: #9AA3AA; }
+.seg-5 { background: #C9C2B2; }
+.legend { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 14px; font-size: 12px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.legend-label { flex: 1; color: var(--ink-2); }
+.legend-n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.legend-sub { min-width: 48px; text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+/* Footer under a capped table: how many are showing, and a link to see the rest. */
+.table-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--ink-3); }
+.link-btn { padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--moss-ink); background: none; border: none; cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+.client-footnote { margin: 14px 0 0; }
+
+/* Live projects: sortable table. */
+.table-scroll { overflow-x: auto; }
+.data-table th.sortable { cursor: pointer; user-select: none; }
+.data-table th.sortable:hover,
+.data-table th.sorted { color: var(--ink); }
+.sort-caret { margin-left: 4px; font-size: 10px; }
+.data-table .num { text-align: right; }
+
+/* Live opportunities: one column per stage, tinted by the stage's own colour. */
+.board { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.board-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  background: var(--paper-2);
+  border-top: 3px solid var(--line);
+  border-radius: var(--radius);
+}
+.board-col-head { display: flex; align-items: center; justify-content: space-between; }
+.board-col-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.board-col-count { font-size: 12px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.board-col-sub { margin-top: -6px; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.board-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow-sm);
+}
+.board-card { cursor: grab; transition: border-color 120ms ease, box-shadow 120ms ease, opacity 120ms ease; }
+.board-card:hover { border-color: #cdc5b5; box-shadow: 0 2px 8px rgba(38,48,56,0.10); }
+.board-card:focus-visible { outline: none; border-color: var(--sky); box-shadow: var(--focus); }
+.board-card.dragging { opacity: 0.4; cursor: grabbing; }
+.board-col { transition: background 120ms ease, box-shadow 120ms ease; }
+.board-col.drop-target { background: var(--moss-soft); box-shadow: inset 0 0 0 2px var(--moss); }
+.board-card-name { font-size: 13px; font-weight: 600; }
+.board-card-client { font-size: 12px; color: var(--ink-3); }
+.board-card-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.board-card-row strong { font-size: 15px; font-weight: 600; }
+.board-card-row span { font-size: 12px; color: var(--ink-3); }
+.board-card-sub { margin-top: 4px; font-size: 11px; color: var(--ink-3); }
+.board-empty { padding: 4px 2px; font-size: 12px; color: var(--ink-3); }
+
+/* ---------- Toolbar & search ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.search-input {
+  flex: 1;
+  max-width: 320px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--white);
+}
+.search-input:focus { outline: none; border-color: var(--sky); box-shadow: var(--focus); }
+.toolbar-note { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+
+/* ---------- Team timeline ---------- */
+/* Built to stay readable at 200+ rows: sticky header and level bands,
+   a fixed-height scroll viewport, and one compact row per person. */
+.timeline-card { --tl-name: 170px; --tl-client: 120px; --tl-project: 150px; }
+.timeline-viewport {
+  max-height: 540px;
+  overflow-y: auto;
+  margin: 0 -24px;
+  padding: 0 24px;
+}
+.timeline { font-size: 13px; position: relative; }
+
+.tl-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 34px;
+  padding: 0 24px;
+  margin: 0 -24px;
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+}
+.tl-head .tl-name-col,
+.tl-head .tl-client-col,
+.tl-head .tl-project-col {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tl-name-col {
+  width: var(--tl-name);
+  flex-shrink: 0;
+  padding-right: 12px;
+  min-width: 0;
+}
+/* Client and project stack one line per assignment, each line the same height
+   as a timeline lane so the text sits level with its bar. */
+.tl-client-col { width: var(--tl-client); }
+.tl-project-col { width: var(--tl-project); }
+.tl-client-col,
+.tl-project-col {
+  flex-shrink: 0;
+  padding-right: 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tl-line {
+  display: block;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-line.muted { color: var(--ink-3); }
+
+.tl-track { position: relative; flex: 1; display: flex; min-width: 0; }
+.tl-month {
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+  letter-spacing: 0.02em;
+}
+.tl-month-year { color: var(--ink-3); opacity: 0.65; font-weight: 500; }
+.tl-month.is-current { color: var(--ink); }
+.tl-month.is-current .tl-month-year { color: var(--ink-2); opacity: 1; }
+
+.tl-row {
+  display: flex;
+  align-items: center;
+  padding: 12px 24px;
+  margin: 0 -24px;
+  border-bottom: 1px solid var(--line);
+  transition: background 100ms ease;
+}
+.tl-row:hover { background: rgba(38,48,56,0.03); }
+.tl-row:last-child { border-bottom: none; }
+
+.tl-person {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-flag {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--clay-ink);
+}
+.tl-flag.soon { color: var(--ink-3); text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+/* Grid columns behind the bars */
+.tl-col {
+  flex-shrink: 0;
+  border-right: 1px solid var(--paper-2);
+}
+.tl-col:last-child { border-right: none; }
+.tl-col.is-current { background: rgba(133,168,227,0.08); }
+
+.tl-bar {
+  position: absolute;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--white);
+  overflow: hidden;
+  cursor: default;
+}
+.tl-bar-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-a { background: #4E6E96; }
+.bar-b { background: #7C8A2C; }
+.bar-c { background: #B4661C; }
+.bar-d { background: #44705C; }
+.bar-e { background: #74679A; }
+
+/* Toolbar filters */
+.toolbar-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.toolbar-controls .search-input { flex: 0 0 230px; max-width: 230px; }
+.filter-select {
+  padding: 8px 30px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--white);
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%237b858d' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  cursor: pointer;
+}
+.filter-select:focus { outline: none; border-color: var(--sky); box-shadow: var(--focus); }
+
+/* ---------- Resourcing movement list ---------- */
+.movement-list { display: flex; flex-direction: column; }
+.movement-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--paper-2);
+}
+.movement-row:first-child { border-top: none; padding-top: 2px; }
+.movement-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.movement-icon.on { background: var(--sky-soft); color: var(--sky-ink); }
+.movement-icon.off { background: var(--clay-soft); color: var(--clay-ink); }
+.movement-main { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.movement-person { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+.movement-desc {
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.movement-when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex-shrink: 0;
+}
+.movement-date {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.movement-relative { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.data-table td:first-child, .data-table th:first-child { padding-left: 0; }
+.data-table td:last-child, .data-table th:last-child { padding-right: 0; }
+
+/* ---------- 8. Charts ---------- */
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-bottom: 16px;
+}
+.chart-legend span { display: flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+.legend-swatch.delivered { background: var(--moss); }
+.legend-swatch.forecast { background: var(--moss-soft); border: 1px solid var(--moss); }
+/* The required-run-rate line reads as a rule, not a block, so its legend
+   swatch is drawn as a dashed line rather than a filled square. */
+.legend-swatch.required {
+  height: 0; border-top: 2px dashed var(--ink-2); border-radius: 0;
+}
+/* Pushed to the right-hand end of the legend row, above the chart. */
+.chart-target { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.chart-target-input {
+  display: flex; align-items: center; gap: 2px;
+  border: 1px solid var(--line); border-radius: 6px;
+  padding: 4px 8px; background: #fff;
+}
+.chart-target-input input {
+  width: 48px; border: 0; outline: none; background: transparent;
+  font: inherit; font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.chart-required-line { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-dasharray: 5 4; }
+.chart-required-dot { fill: var(--ink-2); }
+/* The year-end figure sits between the legend and the chart, so the target
+   you type and the number it moves read as one line. */
+.chart-readout {
+  display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px;
+}
+.chart-readout-label { font-size: 12px; color: var(--ink-3); }
+.chart-readout-value {
+  font-size: 22px; font-weight: 600; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+/* The monthly chart scales to its column via its viewBox aspect ratio; the
+   account chart overrides this with an explicit pixel height. */
+.chart-svg { width: 100%; height: auto; display: block; }
+.chart-grid { stroke: var(--paper-2); stroke-width: 1; }
+.chart-axis-label { font-size: 11px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+.bar-delivered { fill: var(--moss); }
+.bar-forecast { fill: var(--moss-soft); stroke: var(--moss); stroke-width: 1; }
+
+/* Each month of the chart is a clickable column. The hit area spans the whole
+   slot, not just the drawn bar, so narrow bars are still easy to hit. */
+.month-col { cursor: pointer; outline: none; }
+.month-hit { fill: transparent; }
+.month-col:hover .month-hit { fill: var(--paper); }
+.month-col.selected .month-hit { fill: var(--paper-2); }
+.month-col:focus-visible .month-hit { fill: var(--paper-2); stroke: var(--moss); stroke-width: 1.5; }
+.month-col.selected .month-col-label { fill: var(--ink); font-weight: 600; }
+
+/* Drivers for the selected month, below the chart. */
+.insight-panel {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--paper-2);
+}
+.insight-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.insight-title { font-size: 14px; font-weight: 600; color: var(--ink); }
+.insight-total {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.insight-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.insight-chip.up { background: var(--moss-soft); color: var(--moss-ink); }
+.insight-chip.down { background: var(--clay-soft); color: var(--clay-ink); }
+.insight-chip.flat { background: var(--paper-2); color: var(--ink-3); }
+/* Three equal columns: what starts, what ends, who's away. Each is a short
+   list, so they stay side by side until the card is genuinely too narrow. */
+.insight-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.insight-col-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--paper-2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.insight-col-count {
+  font-size: 11px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.insight-col-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.insight-col-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.insight-col-meta {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.insight-col-empty { font-size: 12px; color: var(--ink-3); }
+@media (max-width: 760px) {
+  .insight-cols { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}
+
+/* ---------- 9. Modals & forms ---------- */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(38,48,56,0.45);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  z-index: 100;
+}
+.modal-overlay[hidden] { display: none; }
+.modal {
+  background: var(--white);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  padding: 24px;
+  width: 400px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.modal h2 {
+  margin: 0 0 18px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.form-field { margin-bottom: 14px; }
+.form-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  margin-bottom: 6px;
+}
+.form-field input[type="text"],
+.form-field input[type="number"],
+.form-field input[type="date"],
+.form-field select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--white);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+.form-field input:focus,
+.form-field select:focus {
+  outline: none;
+  border-color: var(--sky);
+  box-shadow: var(--focus);
+}
+.form-field select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath fill='%237b858d' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+.checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 4px 0; }
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.modal h2 + .card-subtitle { margin-top: -14px; }
+
+/* Hover breakdown on the revenue-by-account bars. Anchored to the chart
+   container, since the SVG itself scales with the card. */
+.chart-tip {
+  position: absolute;
+  z-index: 5;
+  min-width: 190px;
+  max-width: 260px;
+  padding: 10px 12px;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(38,48,56,0.22);
+  font-size: 11px;
+  line-height: 1.5;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease;
+}
+.chart-tip.visible { opacity: 1; visibility: visible; }
+.chart-tip-title {
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(255,255,255,0.18);
+  font-size: 12px;
+  font-weight: 600;
+}
+.chart-tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.chart-tip-row span { color: rgba(255,255,255,0.65); }
+.chart-tip-row strong {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* The container must be the positioning context for the tip. */
+#account-revenue-chart { position: relative; }
+.account-hit { fill: transparent; }
+.account-row:hover .bar-delivered { filter: brightness(1.08); }
+
+/* Assigning a bench person to work that needs cover. */
+.btn-small { padding: 4px 10px; font-size: 12px; }
+/* The action sits hard right so the eye runs down a single column of buttons
+   rather than hunting along each row. */
+.cell-action { text-align: right; white-space: nowrap; }
+.form-error {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--clay-soft);
+  color: var(--clay-ink);
+  font-size: 12px;
+}
+
+/* Temporary: cog button next to the sidebar user, opening the raw-data editor. */
+.sidebar-footer { position: relative; }
+.sidebar-cog {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  color: rgba(255,255,255,0.55);
+  transition: background 120ms ease, color 120ms ease;
+}
+.sidebar-cog:hover { background: rgba(255,255,255,0.1); color: var(--white); }
+.sidebar-cog-icon { width: 16px; height: 16px; }
+
+/* Revenue tab: the headline figures as one composition. */
+.rev-build { padding: 28px 32px 30px; }
+.rev-hero-label { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 8px; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+.rev-hero-label .kpi-info, .rev-col-head .kpi-info, .rev-bracket-label .kpi-info { position: relative; top: auto; right: auto; }
+.rev-fy { margin-left: 6px; padding: 2px 9px; border-radius: 999px; background: var(--paper-2); font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-2); }
+.rev-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rev-primary { min-width: 0; padding: 4px 36px 4px 0; }
+.rev-primary.is-total { padding: 4px 0 4px 36px; border-left: 1px solid var(--line); }
+/* The swatch echoes the bar below: solid for what is secured, solid plus hatched for the total. */
+.rev-swatch { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+.rev-swatch-total { background: linear-gradient(90deg, var(--moss) 0 68%, #dfe5b8 68%); }
+.rev-primary.is-secured .rev-hero-value { color: var(--moss-ink); }
+.rev-hero-label { font-weight: 600; color: var(--ink-2); }
+.rev-hero-value { margin-top: 6px; font-size: 56px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .rev-hero { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .rev-primary.is-total { padding: 20px 0 0; border-left: none; border-top: 1px solid var(--line); }
+  .rev-hero-value { font-size: 44px; }
+}
+
+/* A bracket over the first two segments marks what is already secured. */
+.rev-bracket { margin-top: 26px; min-width: 0; }
+.rev-bracket-label { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--ink-3); }
+.rev-bracket-label strong { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rev-bracket-line { height: 8px; border: 1px solid #b3ac9c; border-bottom: none; border-radius: 4px 4px 0 0; }
+.rev-bar { display: flex; height: 18px; margin-top: 0; border-radius: 5px; overflow: hidden; }
+.rev-bar span { flex-basis: 0; flex-shrink: 1; min-width: 0; box-shadow: inset -2px 0 0 var(--white); }
+.rev-bar span:last-child { box-shadow: none; }
+.rev-seg-ytd { background: var(--moss-ink); }
+.rev-seg-signed { background: var(--moss); }
+/* Hatched: forecast, not yet won. */
+.rev-seg-pipeline { background: repeating-linear-gradient(135deg, var(--moss-soft) 0 6px, #dfe5b8 6px 12px); }
+
+.rev-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 22px; }
+.rev-col-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+.rev-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.rev-col-value { margin-top: 6px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rev-col-share { margin-top: 2px; font-size: 12px; color: var(--ink-3); }
+@media (max-width: 700px) {
+  .rev-cols { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .rev-hero-value { font-size: 38px; }
+}
+
+.insight-col-list, .legend { padding: 0; }
+
+
+/* Live projects table: how far through each project is, and flags only where something is missing. */
+.progress { min-width: 130px; }
+.progress-bar { height: 5px; border-radius: 3px; background: var(--paper-2); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; border-radius: 3px; background: var(--moss); }
+.progress-text { margin-top: 5px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.team-empty { color: var(--clay-ink); font-weight: 500; }
+
+
+/* Opportunity card footer: a pointer to Resourcing where cover is missing, a quiet tick where it is not. */
+.board-card-team { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--paper-2); font-size: 11px; }
+.board-card-link { font-weight: 600; color: var(--clay-ink); text-decoration: none; }
+.board-card-link:hover { text-decoration: underline; }
+.board-card-ok { color: var(--ink-3); }
+
+
+/* Timeline colours mean one thing: green is sold, stripes are not yet confirmed. */
+.st-won { background: #44705C; color: var(--white); }
+.st-verbal, .st-tentative, .st-proposal { border: 1px solid; color: var(--ink); }
+.st-verbal    { border-color: #44705C; background: repeating-linear-gradient(135deg, #cfe0d6 0 5px, #ffffff 5px 10px); }
+.st-tentative { border-color: #B4661C; background: repeating-linear-gradient(135deg, #f1d9bf 0 5px, #ffffff 5px 10px); }
+.st-proposal  { border-color: #7b858d; background: repeating-linear-gradient(135deg, #dcdfe2 0 5px, #ffffff 5px 10px); }
+.tl-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 0 0 14px; font-size: 12px; color: var(--ink-2); }
+.tl-key { display: inline-block; width: 22px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+
+/* ---------- Editing the team on a project ---------- */
+/* The team cell is a control, but it still has to read as the list of names it
+   replaced, so it keeps the table's own type rather than the link style. */
+.team-edit { font-size: inherit; font-weight: inherit; color: inherit; text-align: left; }
+.team-edit:hover { color: var(--moss-ink); }
+.modal-wide { width: 560px; }
+.team-head, .team-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.team-head {
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.team-row { margin-bottom: 8px; }
+.team-row select, .team-row input[type="date"] {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--white);
+}
+.team-row select:focus, .team-row input:focus {
+  outline: none;
+  border-color: var(--sky);
+  box-shadow: var(--focus);
+}
+.link-btn.danger { color: var(--clay-ink); }
+/* The opportunity card's staffing note and its edit control share one line. */
+.board-card-team { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Timeline bars are buttons now (click to edit that booking), so they need the
+   button defaults stripped back to how they looked as spans. */
+.tl-bar {
+  border: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: filter 120ms ease, box-shadow 120ms ease;
+}
+.tl-bar:hover { filter: brightness(1.12); }
+.tl-bar:focus-visible { outline: none; box-shadow: var(--focus); }
+/* Destructive actions sit away from Save, hard left of the modal footer. */
+.modal-actions .link-btn.danger { margin-right: auto; }
+/* A form field that states a fixed fact rather than taking input. */
+.field-static {
+  margin: 0;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Confirming a removal. Sits above the booking window it was opened from. */
+#remove-overlay { z-index: 110; }
+.btn.danger {
+  background: var(--clay-ink);
+  border-color: var(--clay-ink);
+  color: var(--white);
+  font-weight: 600;
+}
+.btn.danger:hover { background: var(--clay-ink); filter: brightness(1.1); }

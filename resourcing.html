@@ -3,33 +3,166 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Resourcing | Finance Platform</title>
-  <link rel="stylesheet" href="./styles.css">
+  <title>Resourcing – Advisory | Finance Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="layout">
-    <aside class="sidebar">
-      <div class="brand"><h1>Finance Platform</h1></div>
-      <nav class="nav">
-        <ul>
-          <li><a href="./projects.html">📊 Projects</a></li>
-          <li><a href="./revenue.html">💰 Revenue</a></li>
-          <li><a href="./resourcing.html" class="active">👥 Resourcing</a></li>
-          <li><a href="./budgeting.html">💳 Budgeting</a></li>
-          <li><a href="./capacity-people.html">📈 Capacity</a></li>
-          <li><a href="./data.html">⚙️ Data</a></li>
-        </ul>
-      </nav>
-    </aside>
-    <main class="main">
-      <h1>Resourcing & Team</h1>
-      <div class="card">
-        <p>Resourcing dashboard content goes here.</p>
-        <div id="team-timeline"></div>
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="brand-logo" src="novatus-logo.png" alt="Novatus">
+      <span class="brand-sub">Advisory | Finance Platform</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Manage</div>
+      <a href="projects.html"><span class="nav-icon"></span>Accounts</a>
+      <a href="revenue.html"><span class="nav-icon"></span>Revenue</a>
+      <a href="resourcing.html"><span class="nav-icon"></span>Resourcing</a>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="avatar"></span>
+      <span class="sidebar-user">
+        <span class="sidebar-user-name">Lucas Olgers</span>
+        <span class="sidebar-user-role">Novatus Advisory</span>
+      </span>
+      <a href="data.html" target="_blank" class="sidebar-cog" title="Edit underlying data (temporary)" aria-label="Edit underlying data">
+        <svg viewBox="0 0 24 24" class="sidebar-cog-icon" aria-hidden="true"><path fill="currentColor" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm8.94-2.5a7.77 7.77 0 0 0-.14-1.47l2.03-1.58a.75.75 0 0 0 .18-.95l-2-3.46a.75.75 0 0 0-.9-.33l-2.37.96a7.9 7.9 0 0 0-1.27-.74l-.36-2.52a.75.75 0 0 0-.74-.65h-4a.75.75 0 0 0-.74.65l-.36 2.52c-.46.2-.89.45-1.27.74l-2.37-.96a.75.75 0 0 0-.9.33l-2 3.46a.75.75 0 0 0 .18.95l2.03 1.58a7.77 7.77 0 0 0 0 2.94l-2.03 1.58a.75.75 0 0 0-.18.95l2 3.46c.18.32.57.44.9.33l2.37-.96c.38.29.81.54 1.27.74l.36 2.52c.06.37.38.65.74.65h4c.37 0 .68-.28.74-.65l.36-2.52c.46-.2.89-.45 1.27-.74l2.37.96c.33.11.72-.01.9-.33l2-3.46a.75.75 0 0 0-.18-.95l-2.03-1.58c.09-.48.14-.97.14-1.47Z"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1>Resourcing</h1>
+        <p class="subtitle">Capacity, utilisation and hiring</p>
       </div>
-    </main>
+    </header>
+
+    <section class="content">
+      <div class="grid grid-5" id="resourcing-summary"></div>
+      <div id="resourcing-detail"></div>
+
+      <h2 class="card-title">Team timeline</h2>
+      <div class="card timeline-card">
+        <div class="toolbar">
+          <div class="toolbar-controls">
+            <input type="search" id="team-search" class="search-input" placeholder="Search person or project">
+            <select id="team-level-filter" class="filter-select"><option value="">All levels</option></select>
+            <select id="team-status-filter" class="filter-select">
+              <option value="">All availability</option>
+              <option value="available">Available now</option>
+              <option value="booked">On client work</option>
+              <option value="bench-soon">Bench time in next 30 days</option>
+            </select>
+          </div>
+          <span class="toolbar-note" id="team-count"></span>
+        </div>
+        <div class="tl-legend">
+          <span><i class="tl-key st-won"></i>Sold</span>
+          <span><i class="tl-key st-verbal"></i>Verbal (90%)</span>
+          <span><i class="tl-key st-tentative"></i>Tentative (70%)</span>
+          <span><i class="tl-key st-proposal"></i>Proposal (50%)</span>
+          <span class="muted-note">Striped work is not confirmed, so the person can still be allocated elsewhere.</span>
+        </div>
+        <div class="timeline-viewport">
+          <div class="timeline" id="team-timeline"></div>
+        </div>
+      </div>
+
+      <h2 class="card-title">Leavers</h2>
+      <div class="card">
+        <table class="data-table">
+          <thead>
+            <tr><th>Name</th><th>Level</th><th>Last day</th><th>Project</th><th>Backfill</th></tr>
+          </thead>
+          <tbody id="leavers-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-overlay" id="assign-overlay" hidden>
+    <div class="modal">
+      <h2>Assign</h2>
+      <p class="card-subtitle" id="assign-person-note"></p>
+      <form id="assign-form">
+        <div class="form-field" id="assign-level-field">
+          <label for="assign-level">Seniority needed</label>
+          <select id="assign-level"></select>
+        </div>
+        <div class="form-field">
+          <label for="assign-person">Person</label>
+          <select id="assign-person" required></select>
+        </div>
+        <div class="form-field">
+          <label>Project</label>
+          <!-- Settled before this form opens: the row you clicked. -->
+          <input type="hidden" id="assign-project">
+          <p class="field-static" id="assign-project-fixed"></p>
+        </div>
+        <div class="form-field">
+          <label for="assign-start">Start date</label>
+          <input type="date" id="assign-start" required>
+        </div>
+        <div class="form-field">
+          <label for="assign-end">End date <span class="muted-note">(leave blank for ongoing)</span></label>
+          <input type="date" id="assign-end">
+        </div>
+        <p class="card-subtitle" id="assign-info"></p>
+        <p class="form-error" id="assign-error" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="cancel-assign">Cancel</button>
+          <button type="submit" class="btn primary">Assign</button>
+        </div>
+      </form>
+    </div>
   </div>
-  <script src="./data.js"></script>
-  <script src="./app.js"></script>
+
+  <div class="modal-overlay" id="remove-overlay" hidden>
+    <div class="modal">
+      <h2 id="remove-title">Remove from project</h2>
+      <p class="card-subtitle" id="remove-note"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancel-remove">Keep the booking</button>
+        <button type="button" class="btn danger" id="confirm-remove">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="booking-overlay" hidden>
+    <div class="modal">
+      <h2>Edit booking</h2>
+      <p class="card-subtitle" id="booking-note"></p>
+      <form id="booking-form">
+        <div class="form-field">
+          <label>Person</label>
+          <p class="field-static" id="booking-person"></p>
+        </div>
+        <div class="form-field">
+          <label>Project</label>
+          <p class="field-static" id="booking-project"></p>
+        </div>
+        <div class="form-field">
+          <label for="booking-start">Start date</label>
+          <input type="date" id="booking-start" required>
+        </div>
+        <div class="form-field">
+          <label for="booking-end">End date <span class="muted-note">(leave blank for ongoing)</span></label>
+          <input type="date" id="booking-end">
+        </div>
+        <p class="form-error" id="booking-error" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="link-btn danger" id="remove-booking">Remove from project</button>
+          <button type="button" class="btn" id="cancel-booking">Cancel</button>
+          <button type="submit" class="btn primary">Save booking</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

@@ -2,29 +2,52 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Data Editor | Finance Platform</title>
-  <link rel="stylesheet" href="./styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raw data editor – Advisory | Finance Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Page-specific layout — small enough not to warrant its own stylesheet. */
+    .data-main { margin-left: 0; max-width: 1100px; padding: 32px 32px 64px; }
+    .data-banner {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 24px; padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--clay-soft); color: var(--clay-ink);
+      font-size: 13px; font-weight: 500;
+    }
+    .data-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    @media (max-width: 900px) { .data-grid { grid-template-columns: minmax(0, 1fr); } }
+    .data-card { display: flex; flex-direction: column; gap: 10px; }
+    .data-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .data-card textarea {
+      width: 100%; min-height: 220px; resize: vertical;
+      font: 12px/1.5 "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      padding: 10px 12px; border-radius: var(--radius-sm);
+      border: 1px solid var(--line); background: var(--paper-2); color: var(--ink);
+    }
+    .data-card-actions { display: flex; align-items: center; gap: 10px; }
+    .data-status { font-size: 12px; }
+    .data-status.ok { color: var(--moss-ink); }
+    .data-status.error { color: var(--clay-ink); }
+  </style>
 </head>
 <body>
-  <div class="layout">
-    <aside class="sidebar">
-      <div class="brand"><h1>Finance Platform</h1></div>
-      <nav class="nav">
-        <ul>
-          <li><a href="./projects.html">📊 Projects</a></li>
-          <li><a href="./revenue.html">💰 Revenue</a></li>
-          <li><a href="./resourcing.html">👥 Resourcing</a></li>
-          <li><a href="./budgeting.html">💳 Budgeting</a></li>
-          <li><a href="./capacity-people.html">📈 Capacity</a></li>
-          <li><a href="./data.html" class="active">⚙️ Data</a></li>
-        </ul>
-      </nav>
-    </aside>
-    <main class="main">
-      <h1>Raw Data Editor</h1>
-      <div class="card"><p>Temporary editor for demo data manipulation.</p></div>
-    </main>
-  </div>
-  <script src="./data.js"></script>
+  <main class="data-main">
+    <h1>Raw data editor</h1>
+    <p class="subtitle">Every dataset the tool runs on, as plain JSON. Edit a name, a value, a client — save a
+      section and the change is live everywhere that reads it.</p>
+
+    <div class="data-banner">
+      Temporary tool for setting up demo data. Not part of the product — there is no undo beyond
+      "Reset to defaults", and nothing here is validated beyond well-formed JSON.
+    </div>
+
+    <div class="data-grid" id="data-sections"></div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="data-editor.js"></script>
 </body>
 </html>
