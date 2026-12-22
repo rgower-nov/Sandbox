@@ -71,6 +71,7 @@
             "<div id=\"ed-rows\"></div>" +
             "<button type=\"button\" class=\"btn btn-small\" id=\"ed-add\">+ Add person</button>" +
             "<div class=\"ed-summary\" id=\"ed-summary\"></div>" +
+            "<p class=\"ed-pricing-link\"><a href=\"pricing.html\" target=\"_blank\" rel=\"noopener\">Open the pricing calculator</a> to try rates before you enter them. Nothing from it is saved.</p>" +
           "</section>" +
           "<div class=\"modal-actions\">" +
             "<button type=\"button\" class=\"link-btn danger\" id=\"ed-delete\" hidden>Delete project</button>" +
@@ -170,6 +171,7 @@
       "<div class=\"col-rate\"><input type=\"number\" class=\"r-rate\" min=\"0\" step=\"50\" aria-label=\"Day rate\"></div>" +
       "<div class=\"col-total r-total\"></div>" +
       "<button type=\"button\" class=\"link-btn danger ed-remove\" aria-label=\"Remove this person\">✕</button>" +
+      "<div class=\"ed-row-price\"></div>" +
       "<div class=\"ed-row-note\"></div>";
     $("#ed-rows").appendChild(el);
 
@@ -252,6 +254,50 @@
       (hit.end ? " until " + fmtDate(hit.end) : "");
   }
 
+  // ---- Pricing hints ----------------------------------------------------------
+  // Shown while you type; never saved. List rate and cost come from the rate card
+  // for the financial year the deal starts in.
+  function pct(n) { return Math.round(n * 100) + "%"; }
+
+  // One quiet line under a T&M row: list rate, how far the typed rate is from it, margin.
+  function priceLine(who, rate, days, card) {
+    if (!card || !who) return "";
+    var g = RateCard.gradeOf(who, Store.rawPeople());
+    if (!g) return "No rate card entry for this grade";
+    var list = card.rate(g), cost = card.cost(g), bits = [];
+    if (list != null) {
+      var s = "List " + gbp(list);
+      if (rate > 0 && rate !== list) s += " (" + pct(Math.abs(list - rate) / list) + (rate < list ? " below)" : " above)");
+      bits.push(s);
+    } else bits.push("No list rate for " + g);
+    if (rate > 0 && cost != null) {
+      bits.push("margin " + pct((rate - cost) / rate));
+      if (days != null) bits.push("cost " + gbp(cost * days));
+    }
+    return bits.join(" · ");
+  }
+
+  // Whole-deal cost and margin. T&M: revenue is the calculated total. Fixed Fee:
+  // the typed fee against the cost of the team's days.
+  function marginSummary(deal, value, card) {
+    if (!card) return "";
+    var people = Store.rawPeople(), cost = 0, skipped = 0, any = false;
+    readRows(deal).forEach(function (r, i) {
+      if (!r.who) return;
+      var row = $all(".ed-row")[i];
+      var days = weekdays($(".r-start", row).value, $(".r-end", row).value);
+      var g = RateCard.gradeOf(r.who, people), c = g ? card.cost(g) : null;
+      if (c == null || days == null) { skipped++; return; }
+      cost += c * days; any = true;
+    });
+    var revenue = deal.feeType === "Fixed Fee" ? (deal.fixedFee || 0) : value;
+    if (!any || !(revenue > 0)) return "";
+    var out = "Team cost " + gbp(cost) + " · <strong>margin " + pct((revenue - cost) / revenue) + "</strong>";
+    if (skipped) out += " (" + skipped + (skipped === 1 ? " row" : " rows") + " without a cost left out)";
+    out += " · " + card.fy + " rates" + (card.fallback ? " (no " + card.want + " card yet)" : "");
+    return out;
+  }
+
   function refresh() {
     var deal = readDeal();
     var fixed = deal.feeType === "Fixed Fee";
@@ -279,6 +325,7 @@
       projectId = own ? own.id : null;
     }
     var rows = readRows(deal);
+    var card = typeof RateCard === "undefined" ? null : RateCard.at(deal.start || todayISO);
     $all(".ed-row").forEach(function (row, i) {
       var sel = $(".r-who", row);
       $all("option", sel).forEach(function (o) {
@@ -290,6 +337,7 @@
         ? days + "d × " + gbp(rate) + " = " + gbp(days * rate) : "";
       var note = $(".ed-row-note", row);
       if (!note.classList.contains("is-error")) note.textContent = overlapNote(sel.value, from, to, projectId);
+      $(".ed-row-price", row).textContent = fixed ? "" : priceLine(sel.value, rate, days, card);
     });
 
     // Summary: the same calculation the dashboard uses.
@@ -320,6 +368,8 @@
       lines.push("<strong>" + gbp(value) + "</strong> total from " + (rows.length === 1 ? "1 row" : rows.length + " rows"));
     }
     lines.push(named + (named === 1 ? " person" : " people") + (roles ? " and " + roles + (roles === 1 ? " open role" : " open roles") : ""));
+    var m = marginSummary(deal, value, card);
+    if (m) lines.push(m);
     $("#ed-summary").innerHTML = rows.length
       ? lines.join(" · ")
       : "No one assigned yet. You can save now and add people later.";

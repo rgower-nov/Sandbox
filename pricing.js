@@ -7,15 +7,7 @@
   var actionsEl = document.getElementById("pc-actions");
   if (!root) return;
 
-  var KEY = "novatus-finance-ratecard-v1";
-  // Financial year runs April to March and is named for the year it ends in.
-  var GRADES = ["Executive Director", "Director", "Senior Manager", "Manager", "Senior Consultant", "Consultant", "Analyst"];
-  var DEFAULT_CARD = {
-    FY2028: {
-      cost: { "Executive Director": 2629, "Director": 1450, "Senior Manager": 937, "Manager": 732, "Senior Consultant": 618, "Consultant": 487, "Analyst": 439 },
-      rate: { "Director": 2900, "Senior Manager": 2200, "Manager": 1750, "Senior Consultant": 1500, "Consultant": 1200, "Analyst": 800 }
-    }
-  };
+  var GRADES = RateCard.GRADES;
 
   var card = loadCard();
   var fy = latestFY();
@@ -32,14 +24,8 @@
   if (!lines) lines = [blankLine()];
   function keepSession() { try { sessionStorage.setItem(SKEY, JSON.stringify({ lines: lines, fy: fy })); } catch (e) { /* storage unavailable */ } }
 
-  function loadCard() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(KEY));
-      if (saved && typeof saved === "object" && Object.keys(saved).length) return saved;
-    } catch (e) { /* nothing saved */ }
-    return JSON.parse(JSON.stringify(DEFAULT_CARD));
-  }
-  function saveCard() { try { localStorage.setItem(KEY, JSON.stringify(card)); } catch (e) { /* storage unavailable */ } }
+  function loadCard() { return RateCard.load(); }
+  function saveCard() { RateCard.save(card); }
   function years() { return Object.keys(card).sort(); }
   function latestFY() { var y = years(); return y[y.length - 1]; }
   function fyRange(label) {

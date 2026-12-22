@@ -1378,3 +1378,9 @@ body.modal-open { overflow: hidden; }
 .nav-icon.nav-icon-calc { background: none; border-radius: 0; display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.55); }
 .nav a:hover .nav-icon-calc { color: var(--white); }
 .nav a.active .nav-icon.nav-icon-calc { background: none; color: var(--moss); }
+
+/* Pricing hints in the opportunity popup */
+.ed-row-price { grid-column: 1 / -1; margin-top: -4px; font-size: 12px; color: var(--sky-ink); }
+.ed-row-price:empty { display: none; }
+.ed-pricing-link { margin: 10px 0 0; font-size: 12px; color: var(--ink-3); }
+.ed-pricing-link a { color: var(--sky-ink); }
