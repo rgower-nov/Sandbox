@@ -46,6 +46,15 @@
   }
   function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
 
+  // Roles still to be filled on a project, e.g. "1 × Senior Manager, 2 × Consultant".
+  function openRolesLabel(p) {
+    var counts = {};
+    p.openRoles.forEach(function (r) { counts[r] = (counts[r] || 0) + 1; });
+    return LEVEL_ORDER.filter(function (r) { return counts[r]; })
+      .concat(Object.keys(counts).filter(function (r) { return LEVEL_ORDER.indexOf(r) === -1; }))
+      .map(function (r) { return counts[r] + " × " + r; }).join(", ");
+  }
+
   function durationLabel(p) {
     if (!p.startDate) return "TBC";
     if (!p.endDate) return "Ongoing";
@@ -282,7 +291,7 @@
     });
     var shown = showAllProjects || q ? rows : rows.slice(0, PROJECT_CAP);
     var html = shown.map(function (r) {
-      return "<tr><td class=\"cell-strong\">" + esc(r.p.name) + "</td>" +
+      return "<tr><td class=\"cell-strong\">" + esc(r.p.name) + " <button type=\"button\" class=\"link-btn row-edit\" data-edit-project=\"" + esc(r.p.id) + "\">Edit</button></td>" +
         "<td class=\"num\">" + fmtGBP(r.p.value) + "</td>" +
         "<td>" + fmtDateShort(r.p.startDate) + " – " + fmtDateShort(r.p.endDate) + "</td>" +
         "<td>" + teamCell(r.team) + "</td></tr>";
@@ -330,7 +339,7 @@
     var shown = showAllPipeline ? items : items.slice(0, PIPELINE_CAP);
     var rows = shown.map(function (p) {
       var stage = OPPORTUNITY_STAGES.filter(function (s) { return s.id === p.phase; })[0];
-      return "<tr><td class=\"cell-strong\">" + esc(p.name) + "</td>" +
+      return "<tr><td class=\"cell-strong\">" + esc(p.name) + " <button type=\"button\" class=\"link-btn row-edit\" data-edit-project=\"" + esc(p.id) + "\">Edit</button></td>" +
         "<td><span class=\"tag " + (stage ? stage.tag : "ink") + "\">" + (stage ? esc(stage.label) : "—") + "</span></td>" +
         "<td class=\"num\">" + fmtGBP(p.value) + "</td>" +
         "<td class=\"num\">" + (p.likelihood || 0) + "%</td></tr>";
@@ -516,13 +525,13 @@
     }
     return rows.map(function (r) {
       var p = r.p;
-      return "<tr><td class=\"cell-strong\">" + esc(p.name) + "</td>" +
+      return "<tr><td class=\"cell-strong\">" + esc(p.name) + " <button type=\"button\" class=\"link-btn row-edit\" data-edit-project=\"" + esc(p.id) + "\">Edit</button></td>" +
         "<td>" + esc(p.client) + "</td>" +
         "<td class=\"num\">" + fmtGBP(p.value) + "</td>" +
         "<td>" + fmtDateShort(p.startDate) + " – " + fmtDateShort(p.endDate) + "</td>" +
         // The team is the one cell you change rather than just read, so it is
         // the control: clicking it opens the bookings behind the names.
-        "<td><button type=\"button\" class=\"link-btn team-edit\" data-team=\"" + esc(p.id) + "\">" +
+        "<td><button type=\"button\" class=\"link-btn team-edit\" data-edit-project=\"" + esc(p.id) + "\" data-tab=\"team\">" +
           (r.team.length ? esc(r.team.join(", ")) : "<span class=\"team-empty\">Nobody assigned</span>") +
           "</button></td>" +
         "<td>" + progressCell(r) + "</td></tr>";
@@ -582,6 +591,8 @@
   }
 
   // ---- Live opportunities: a board with one column per stage ----------------
+  var showLost = false;
+
   function renderPipelineBoard() {
     var pipeline = getProjects().filter(function (p) { return p.phase !== "won"; });
     if (!pipeline.length) { detailEl.innerHTML = emptyCard("No open opportunities"); return; }
@@ -604,17 +615,16 @@
           ? !ASSIGNMENTS.some(function (a) { return a.projectId === p.id; })
           : !!firstUncoveredDate(p, new Date(todayISO));
         var staffing = unstaffed
-            ? "<a class=\"board-card-link\" href=\"resourcing.html?assign=" + encodeURIComponent(p.id) + "\">Needs resourcing →</a>"
+            ? "<button type=\"button\" class=\"link-btn board-card-link\" data-edit-project=\"" + esc(p.id) + "\" data-tab=\"team\">Needs resourcing: add people</button>"
             : "<span class=\"board-card-ok\">Resourced</span>";
-        return "<div class=\"board-card\" draggable=\"true\" tabindex=\"0\" role=\"button\" data-project=\"" + esc(p.id) +
-          "\" aria-label=\"Edit " + esc(p.name) + "\">" +
-          "<div class=\"board-card-name\">" + esc(p.name) + "</div>" +
+        return "<div class=\"board-card\">" +
+          "<div class=\"board-card-name\">" + esc(p.name) + " <button type=\"button\" class=\"link-btn row-edit\" data-edit-project=\"" + esc(p.id) + "\">Edit</button></div>" +
           "<div class=\"board-card-client\">" + esc(p.client) + "</div>" +
           "<div class=\"board-card-row\"><strong>" + fmtGBP(p.value) + "</strong>" +
           "<span>" + (p.likelihood != null ? p.likelihood : 0) + "% likely</span></div>" +
           "<div class=\"board-card-sub\">" + (p.startDate ? "Starts " + fmtDateShort(p.startDate) + " · " + durationLabel(p) : "Dates TBC") + "</div>" +
-          "<div class=\"board-card-team\">" + staffing +
-          "<button type=\"button\" class=\"link-btn\" data-team=\"" + esc(p.id) + "\">Edit team</button></div>" +
+          (p.openRoles.length ? "<div class=\"board-card-sub\">Open: " + esc(openRolesLabel(p)) + "</div>" : "") +
+          "<div class=\"board-card-team\">" + staffing + "</div>" +
           "</div>";
       }).join("") : "<p class=\"board-empty\">None</p>";
 
@@ -625,7 +635,25 @@
         cards + "</div>";
     }).join("");
 
-    detailEl.innerHTML = "<h2 class=\"card-title\">Live opportunities</h2><div class=\"board\" style=\"--cols:" + stages.length + "\">" + columns + "</div>";
+    // Lost deals stay on record; this is the one place they can be looked at.
+    var lost = getLostProjects();
+    var lostColumn = "";
+    if (showLost) {
+      var lostTotal = lost.reduce(function (s, p) { return s + (p.value || 0); }, 0);
+      lostColumn = "<div class=\"board-col\" style=\"border-top-color:#9aa3a9\">" +
+        "<div class=\"board-col-head\"><span class=\"board-col-title\">Lost</span><span class=\"board-col-count\">" + lost.length + "</span></div>" +
+        "<div class=\"board-col-sub\">" + (lost.length ? fmtGBP(lostTotal) + " not won" : "&nbsp;") + "</div>" +
+        (lost.length ? lost.map(function (p) {
+          return "<div class=\"board-card board-card-lost\">" +
+            "<div class=\"board-card-name\">" + esc(p.name) + " <button type=\"button\" class=\"link-btn row-edit\" data-edit-project=\"" + esc(p.id) + "\">Edit</button></div>" +
+            "<div class=\"board-card-client\">" + esc(p.client) + "</div>" +
+            "<div class=\"board-card-row\"><strong>" + fmtGBP(p.value || 0) + "</strong></div>" +
+            "<div class=\"board-card-sub\">" + (p.lostReason ? esc(p.lostReason) : "No reason recorded") + "</div></div>";
+        }).join("") : "<p class=\"board-empty\">None</p>") + "</div>";
+    }
+    detailEl.innerHTML = "<div class=\"board-head\"><h2 class=\"card-title\">Live opportunities</h2>" +
+      "<label class=\"checkbox-row\"><input type=\"checkbox\" id=\"show-lost\"" + (showLost ? " checked" : "") + "> Show lost (" + lost.length + ")</label></div>" +
+      "<div class=\"board\" style=\"--cols:" + (stages.length + (showLost ? 1 : 0)) + "\">" + columns + lostColumn + "</div>";
   }
 
   function renderDirectory() {
@@ -681,12 +709,6 @@
       return;
     }
     if (e.target.closest(".board-card-link")) return;       // plain navigation to Resourcing
-    // Checked before the card itself, so editing the team on an opportunity
-    // doesn't also open the opportunity's own edit modal behind it.
-    var teamBtn = e.target.closest("[data-team]");
-    if (teamBtn) { openTeam(teamBtn.dataset.team); return; }
-    var card = e.target.closest("[data-project]");
-    if (card) { openEdit(card.dataset.project); return; }
     var client = e.target.closest("[data-client]");
     if (!client) return;
     expandedClient = client.dataset.client;
@@ -707,340 +729,13 @@
   detailEl.addEventListener("change", function (e) {
     if (e.target.id === "projects-client-filter") projectFilters.client = e.target.value;
     else if (e.target.id === "projects-status-filter") projectFilters.status = e.target.value;
+    else if (e.target.id === "show-lost") { showLost = e.target.checked; renderPipelineBoard(); return; }
     else return;
     updateProjectsTable();
   });
 
   render();
 
-  // ---- Moving and editing opportunities ------------------------------------
-  // Stage is derived from likelihood, so moving a card means setting the
-  // likelihood to the floor of the target stage.
-  function moveOpportunity(projectId, stageId) {
-    var stage = OPPORTUNITY_STAGES.filter(function (s) { return s.id === stageId; })[0];
-    var p = getProjects().filter(function (x) { return x.id === projectId; })[0];
-    if (!stage || !p || p.phase === stageId) return;
-    updateProject(projectId, { likelihood: stage.minLikelihood });
-    render();
-  }
-
-  var dragId = null;
-  detailEl.addEventListener("dragstart", function (e) {
-    var card = e.target.closest("[data-project]");
-    if (!card) return;
-    dragId = card.dataset.project;
-    card.classList.add("dragging");
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", dragId);   // Firefox won't start a drag without data
-  });
-  detailEl.addEventListener("dragover", function (e) {
-    var col = e.target.closest("[data-stage]");
-    if (!col || !dragId) return;
-    e.preventDefault();
-    col.classList.add("drop-target");
-  });
-  detailEl.addEventListener("dragleave", function (e) {
-    var col = e.target.closest("[data-stage]");
-    if (col && !col.contains(e.relatedTarget)) col.classList.remove("drop-target");
-  });
-  detailEl.addEventListener("drop", function (e) {
-    var col = e.target.closest("[data-stage]");
-    if (!col || !dragId) return;
-    e.preventDefault();
-    var id = dragId;
-    dragId = null;
-    moveOpportunity(id, col.dataset.stage);
-  });
-  detailEl.addEventListener("dragend", function () {
-    dragId = null;
-    detailEl.querySelectorAll(".dragging, .drop-target").forEach(function (el) {
-      el.classList.remove("dragging", "drop-target");
-    });
-  });
-  // Cards are focusable, so editing works from the keyboard too.
-  detailEl.addEventListener("keydown", function (e) {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    if (e.target.closest(".board-card-link")) return;       // let the link navigate
-    var card = e.target.closest("[data-project]");
-    if (!card) return;
-    e.preventDefault();
-    openEdit(card.dataset.project);
-  });
-
-  var editOverlay = document.getElementById("edit-project-overlay");
-  var editForm = document.getElementById("edit-project-form");
-  var editError = document.getElementById("edit-error");
-  var editStage = document.getElementById("edit-stage");
-  var editLikelihood = document.getElementById("edit-likelihood");
-  var editingId = null;
-
-  function showEditError(message) {
-    editError.textContent = message;
-    editError.hidden = !message;
-  }
-
-  // Shows which stage the typed likelihood lands in, so it's clear what saving does.
-  function updateStageReadout() {
-    var value = editLikelihood.value === "" ? 0 : Number(editLikelihood.value);
-    var stage = OPPORTUNITY_STAGES.filter(function (s) { return s.id === stageForLikelihood(value); })[0];
-    editStage.textContent = stage.id === "won"
-      ? "— Won: moves to Live projects"
-      : "— " + stage.label;
-  }
-
-  function openEdit(projectId) {
-    var p = getProjects().filter(function (x) { return x.id === projectId; })[0];
-    if (!p || !editOverlay) return;
-    editingId = projectId;
-    document.getElementById("edit-client").value = p.client;
-    document.getElementById("edit-name").value = p.name;
-    document.getElementById("edit-value").value = p.value == null ? "" : p.value;
-    document.getElementById("edit-start").value = p.startDate || "";
-    document.getElementById("edit-end").value = p.endDate || "";
-    editLikelihood.value = p.likelihood == null ? 0 : p.likelihood;
-    updateStageReadout();
-    showEditError("");
-    editOverlay.hidden = false;
-    document.getElementById("edit-name").focus();
-  }
-
-  function closeEdit() {
-    if (!editOverlay) return;
-    editOverlay.hidden = true;
-    editingId = null;
-  }
-
-  if (editLikelihood) editLikelihood.addEventListener("input", updateStageReadout);
-  var cancelEdit = document.getElementById("cancel-edit-project");
-  if (cancelEdit) cancelEdit.addEventListener("click", closeEdit);
-  if (editOverlay) editOverlay.addEventListener("click", function (e) {
-    if (e.target === editOverlay) closeEdit();
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && editOverlay && !editOverlay.hidden) closeEdit();
-  });
-
-  if (editForm) editForm.addEventListener("submit", function (e) {
-    e.preventDefault();
-    if (!editingId) return;
-    var client = document.getElementById("edit-client").value.trim();
-    var name = document.getElementById("edit-name").value.trim();
-    var value = document.getElementById("edit-value").value;
-    var start = document.getElementById("edit-start").value;
-    var end = document.getElementById("edit-end").value;
-    var likelihood = editLikelihood.value === "" ? 0 : Number(editLikelihood.value);
-
-    if (!client || !name) return;
-    if (likelihood < 0 || likelihood > 100) return showEditError("Likelihood must be between 0 and 100.");
-    if (start && end && end < start) return showEditError("The end date falls before the start date.");
-
-    updateProject(editingId, {
-      client: client,
-      name: name,
-      value: value === "" ? null : Number(value),
-      startDate: start || null,
-      endDate: end || null,
-      likelihood: likelihood,
-    });
-    closeEdit();
-    render();
-  });
-
-  // ---- Editing the team on a project ---------------------------------------
-  // Resourcing only ever adds people, and only to work with an uncovered gap, so
-  // a fully staffed project could not be changed at all. This edits the booking
-  // itself: swap the person, move the dates, take someone off. Opened from the
-  // Team cell on a live project and from the team line on an opportunity card,
-  // so pipeline work can be planned before it is sold.
-  var teamOverlay = document.getElementById("team-overlay");
-  var teamRowsEl = document.getElementById("team-rows");
-  var teamNote = document.getElementById("team-note");
-  var teamError = document.getElementById("team-error");
-  var teamProjectId = null;
-  var teamDraft = [];           // edited copy; nothing is saved until "Save team"
-
-  function showTeamError(message) {
-    if (!teamError) return;
-    teamError.textContent = message;
-    teamError.hidden = !message;
-  }
-
-  // Only a won project's booking blocks someone else's: an assignment on an
-  // opportunity is penciled in, the same rule the Resourcing tab applies.
-  function firmAssignment(a, byId) {
-    var p = byId[a.projectId];
-    return !p || p.phase === "won";
-  }
-
-  function teamRowsHTML() {
-    var people = getPeople();
-    if (!teamDraft.length) return "<p class=\"muted-note\">Nobody is booked on this project yet.</p>";
-    return teamDraft.map(function (row, i) {
-      return "<div class=\"team-row\" data-row=\"" + i + "\">" +
-        "<select data-field=\"personId\">" + people.map(function (p) {
-          return "<option value=\"" + esc(p.id) + "\"" + (p.id === row.personId ? " selected" : "") + ">" +
-            esc(p.name) + " (" + esc(p.level) + ")</option>";
-        }).join("") + "</select>" +
-        "<input type=\"date\" data-field=\"start\" value=\"" + esc(row.start || "") + "\">" +
-        "<input type=\"date\" data-field=\"end\" value=\"" + esc(row.end || "") + "\" placeholder=\"Ongoing\">" +
-        "<button type=\"button\" class=\"link-btn danger\" data-remove-row=\"" + i + "\">Remove</button>" +
-        "</div>";
-    }).join("");
-  }
-
-  function renderTeamRows() {
-    if (teamRowsEl) teamRowsEl.innerHTML = teamRowsHTML();
-  }
-
-  function openTeam(projectId) {
-    var p = getProjects().filter(function (x) { return x.id === projectId; })[0];
-    if (!p || !teamOverlay) return;
-    teamProjectId = projectId;
-    teamDraft = ASSIGNMENTS.filter(function (a) { return a.projectId === projectId; })
-      .map(function (a) { return { personId: a.personId, start: a.start, end: a.end || "" }; })
-      .sort(function (a, b) { return (a.start || "").localeCompare(b.start || ""); });
-    teamNote.textContent = p.name + " — " + p.client + ". " +
-      (p.startDate || p.endDate
-        ? "Runs " + fmtDateShort(p.startDate) + " – " + fmtDateShort(p.endDate) + ". "
-        : "Dates TBC. ") +
-      "Leave the end date empty for an ongoing booking.";
-    renderTeamRows();
-    showTeamError("");
-    teamOverlay.hidden = false;
-  }
-
-  function closeTeam() {
-    if (!teamOverlay) return;
-    teamOverlay.hidden = true;
-    teamProjectId = null;
-    teamDraft = [];
-  }
-
-  // The first thing wrong with the draft, in the words the person needs to fix it.
-  function teamProblem(project) {
-    var people = indexById(getPeople());
-    var byId = indexById(getProjects());
-    var mine = ASSIGNMENTS.filter(function (a) { return a.projectId !== teamProjectId; });
-    var OPEN = "9999-12-31";
-
-    for (var i = 0; i < teamDraft.length; i++) {
-      var row = teamDraft[i];
-      var who = people[row.personId] ? people[row.personId].name : "That person";
-      if (!row.personId) return "Pick a person for every row.";
-      if (!row.start) return who + " has no start date.";
-      if (row.end && row.end < row.start) return who + "'s end date falls before their start date.";
-      if (project.endDate && row.start > project.endDate) {
-        return who + " starts after the project ends on " + fmtDateShort(project.endDate) + ".";
-      }
-      // Two rows for the same person on this project must not overlap either.
-      for (var j = 0; j < i; j++) {
-        var other = teamDraft[j];
-        if (other.personId !== row.personId) continue;
-        if (row.start <= (other.end || OPEN) && (row.end || OPEN) >= other.start) {
-          return who + " is on this project twice over the same dates.";
-        }
-      }
-      if (project.phase === "won") {
-        var clash = mine.filter(function (a) {
-          return a.personId === row.personId && firmAssignment(a, byId) &&
-            a.start <= (row.end || OPEN) && (a.end || OPEN) >= row.start;
-        })[0];
-        if (clash) {
-          return who + " is already on " + (byId[clash.projectId] ? byId[clash.projectId].name : clash.projectId) +
-            " over those dates. Pick other dates.";
-        }
-      }
-    }
-    return "";
-  }
-
-  function saveTeam() {
-    var project = getProjects().filter(function (x) { return x.id === teamProjectId; })[0];
-    if (!project) return;
-    var problem = teamProblem(project);
-    if (problem) return showTeamError(problem);
-
-    setAssignments(ASSIGNMENTS.filter(function (a) { return a.projectId !== teamProjectId; })
-      .concat(teamDraft.map(function (row) {
-        return { personId: row.personId, projectId: teamProjectId, start: row.start, end: row.end || null };
-      })));
-    closeTeam();
-    render();
-  }
-
-  if (teamRowsEl) teamRowsEl.addEventListener("change", function (e) {
-    var row = e.target.closest("[data-row]");
-    if (!row || !e.target.dataset.field) return;
-    teamDraft[Number(row.dataset.row)][e.target.dataset.field] = e.target.value;
-    showTeamError("");
-  });
-  if (teamRowsEl) teamRowsEl.addEventListener("click", function (e) {
-    var btn = e.target.closest("[data-remove-row]");
-    if (!btn) return;
-    teamDraft.splice(Number(btn.dataset.removeRow), 1);
-    renderTeamRows();
-    showTeamError("");
-  });
-
-  // A new row defaults to the project's own dates, which is the booking you
-  // nearly always want; anything else is a change from there.
-  var teamAdd = document.getElementById("team-add");
-  if (teamAdd) teamAdd.addEventListener("click", function () {
-    var project = getProjects().filter(function (x) { return x.id === teamProjectId; })[0];
-    var first = getPeople()[0];
-    if (!project || !first) return;
-    teamDraft.push({ personId: first.id, start: project.startDate || todayISO, end: project.endDate || "" });
-    renderTeamRows();
-    showTeamError("");
-  });
-
-  var saveTeamBtn = document.getElementById("save-team");
-  if (saveTeamBtn) saveTeamBtn.addEventListener("click", saveTeam);
-  var cancelTeamBtn = document.getElementById("cancel-team");
-  if (cancelTeamBtn) cancelTeamBtn.addEventListener("click", closeTeam);
-  if (teamOverlay) teamOverlay.addEventListener("click", function (e) {
-    if (e.target === teamOverlay) closeTeam();
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && teamOverlay && !teamOverlay.hidden) closeTeam();
-  });
-
-  // New opportunity modal.
-  var newOverlay = document.getElementById("new-project-overlay");
-  var openBtn = document.getElementById("open-new-project");
-  var cancelBtn = document.getElementById("cancel-new-project");
-  var newForm = document.getElementById("new-project-form");
-
-  if (openBtn) openBtn.addEventListener("click", function () { newOverlay.hidden = false; });
-  if (cancelBtn) cancelBtn.addEventListener("click", function () {
-    newOverlay.hidden = true;
-    newForm.reset();
-  });
-
-  if (newForm) newForm.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var client = document.getElementById("project-client").value.trim();
-    var name = document.getElementById("project-name").value.trim();
-    var value = document.getElementById("project-value").value;
-    var startDate = document.getElementById("project-start").value;
-    var endDate = document.getElementById("project-end").value;
-    var likelihood = document.getElementById("project-likelihood").value;
-
-    if (!client || !name) return;
-
-    addProject({
-      client: client,
-      name: name,
-      value: value === "" ? null : Number(value),
-      startDate: startDate || null,
-      endDate: endDate || null,
-      likelihood: likelihood === "" ? 0 : Number(likelihood),
-      linkedOpportunityId: null,
-    });
-    render();
-    newOverlay.hidden = true;
-    newForm.reset();
-  });
 })();
 
 // Revenue tab: the shared revenue view, measured over every project.
@@ -1261,10 +956,16 @@
 
   // Three of the four tiles expand to show the people behind the figure.
   var detailEl = document.getElementById("resourcing-detail");
-  var openPanel = null; // "coming-free" | "new-joiners" | "bench"
-  // Someone picked on the bench, carried to the assign form so the trip from
-  // "who is free" to "what they go on" doesn't lose track of them.
-  var pendingPerson = null;
+  var openPanel = null; // "coming-free" | "new-joiners" | "bench" | "needs-resourcing"
+
+  // Roles still to be filled on a project, e.g. "1 × Senior Manager, 2 × Consultant".
+  function openRolesLabel(p) {
+    var counts = {};
+    p.openRoles.forEach(function (r) { counts[r] = (counts[r] || 0) + 1; });
+    return LEVEL_ORDER.filter(function (r) { return counts[r]; })
+      .concat(Object.keys(counts).filter(function (r) { return LEVEL_ORDER.indexOf(r) === -1; }))
+      .map(function (r) { return counts[r] + " × " + r; }).join(", ");
+  }
 
   // Whoever is billing today but hits a gap inside the window, with the work
   // they're rolling off. firstFreeDate treats back-to-back work as booked, so
@@ -1322,16 +1023,23 @@
   // checked day by day for a stretch of the run with nobody booked. Undated
   // work can't be checked that way, but an opportunity with nobody on it needs
   // people whether or not anyone has set dates for it yet — so it counts as an
-  // opening with no date attached rather than dropping out. Work that has
-  // already finished is not a resourcing problem.
+  // opening with no date attached rather than dropping out. A role marked (TBC)
+  // is an opening in its own right, even where someone else is already named.
+  // Work that has already finished is not a resourcing problem.
   function needsResourcingList() {
     return getProjects().map(function (p) {
       var anyone = ASSIGNMENTS.some(function (a) { return a.projectId === p.id; });
+      var roles = p.openRoles.length;
       if (!p.startDate || !p.endDate) {
-        return anyone ? null : { project: p, gap: null, reason: "Nobody assigned" };
+        if (anyone && !roles) return null;
+        return { project: p, gap: null, reason: anyone ? "Open roles" : "Nobody assigned" };
       }
       var gap = firstUncoveredDate(p, today);
-      if (!gap) return null;
+      if (!gap) {
+        if (!roles || new Date(p.endDate) < today) return null;
+        var start = new Date(p.startDate);
+        return { project: p, gap: start > today ? start : today, reason: "Open roles" };
+      }
       return { project: p, gap: gap, reason: anyone ? "Cover ends" : "Nobody assigned" };
     }).filter(Boolean).sort(function (a, b) {
       // Soonest gap first; undated work last, since nothing about it is urgent
@@ -1381,15 +1089,13 @@
         "No joiners starting in the next 30 days"
       );
     } else if (openPanel === "bench") {
-      // The bench is the one panel you act on rather than just read, so each
-      // row carries the assign control straight to the work that needs cover.
       var openings = needsResourcingList().length;
       detailEl.innerHTML = table(
         openings
           ? "People with no client work today. " + openings +
             (openings === 1 ? " project needs" : " projects need") + " resourcing."
           : "People with no client work today. Nothing currently needs resourcing.",
-        ["Person", "Level", "Last client", "Last project", "On the bench since", "On the bench until", ""],
+        ["Person", "Level", "Last client", "Last project", "On the bench since", "On the bench until"],
         data.bench.map(function (item) {
           return "<tr><td class=\"cell-strong\">" + esc(item.person.name) + "</td>" +
             "<td>" + esc(item.person.level) + "</td>" +
@@ -1398,20 +1104,14 @@
             "<td>" + (item.date ? fmtDate(item.date) : "<span class=\"muted-note\">Never booked</span>") + "</td>" +
             "<td>" + (item.until
               ? fmtDate(item.until) + " <span class=\"muted-note\">" + relativeDays(item.until) + "</span>"
-              : "<span class=\"muted-note\">Nothing booked</span>") + "</td>" +
-            // Assigning always starts from the work, so this opens the list of
-            // what needs cover rather than a second, different assign form.
-            "<td class=\"cell-action\">" + (openings
-              ? "<button type=\"button\" class=\"btn btn-small\" data-show-openings=\"" +
-                esc(item.person.id) + "\">Find work</button>"
-              : "<span class=\"muted-note\">Nothing needs cover</span>") + "</td></tr>";
+              : "<span class=\"muted-note\">Nothing booked</span>") + "</td></tr>";
         }),
         "Nobody is on the bench"
       );
     } else if (openPanel === "needs-resourcing") {
       detailEl.innerHTML = table(
-        "Work, live or pipeline, with nobody on it. Dated work shows where cover runs out; work with no dates yet is here because nobody is assigned to it.",
-        ["Project", "Client", "Stage", "Value", "Needs cover from", ""],
+        "Work, live or pipeline, with nobody on it or with roles still to fill. Dated work shows where cover runs out; work with no dates yet is here because nobody is assigned to it.",
+        ["Project", "Client", "Stage", "Value", "Needs cover from", "Open roles", ""],
         data.needsResourcing.map(function (item) {
           var p = item.project;
           var when = (item.gap ? fmtDate(item.gap) : "<span class=\"muted-note\">No dates set</span>") +
@@ -1422,7 +1122,8 @@
             (p.phase === "won" ? "" : " <span class=\"muted-note\">" + (p.likelihood || 0) + "%</span>") + "</td>" +
             "<td>" + fmtGBPFull(p.value || 0) + "</td>" +
             "<td>" + when + "</td>" +
-            "<td class=\"cell-action\"><button type=\"button\" class=\"btn btn-small\" data-assign-project=\"" + esc(p.id) + "\">Assign</button></td></tr>";
+            "<td>" + (p.openRoles.length ? esc(openRolesLabel(p)) : "<span class=\"muted-note\">—</span>") + "</td>" +
+            "<td class=\"cell-action\"><button type=\"button\" class=\"btn btn-small\" data-edit-project=\"" + esc(p.id) + "\" data-tab=\"team\">Add people</button></td></tr>";
         }),
         "Every scheduled project is covered"
       );
@@ -1482,350 +1183,7 @@
     if (!tile) return;
     var panel = tile.getAttribute("data-panel");
     openPanel = openPanel === panel ? null : panel;
-    pendingPerson = null;        // a new tile is a new train of thought
     renderTeamAndSummary();
-  });
-
-  // ---- Assigning people to work that needs cover ------------------------------
-  // One form, two ways in. From a person on the bench the person is fixed and you
-  // pick the project; from a project that needs resourcing the project is fixed and
-  // you pick from whoever is free. Either way nobody is booked on two projects at once.
-  var assignOverlay = document.getElementById("assign-overlay");
-  var assignForm = document.getElementById("assign-form");
-  var assignPerson = document.getElementById("assign-person");
-  var assignSelect = document.getElementById("assign-project");   // hidden field: the chosen id
-  var assignFixed = document.getElementById("assign-project-fixed");
-  var assignStart = document.getElementById("assign-start");
-  var assignEnd = document.getElementById("assign-end");
-  var assignNote = document.getElementById("assign-person-note");
-  var assignError = document.getElementById("assign-error");
-  var assignInfo = document.getElementById("assign-info");
-  var assignLevel = document.getElementById("assign-level");
-
-  function isoDate(d) {
-    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
-    return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
-  }
-
-  function showAssignError(message) {
-    if (!assignError) return;
-    assignError.textContent = message;
-    assignError.hidden = !message;
-  }
-
-  // The assignment, if any, that would put this person on two projects at once
-  // during [start, end]. An empty end means ongoing.
-  // `except` is the booking being edited, which must not clash with itself.
-  function clashFor(personId, start, end, except) {
-    var hit = ASSIGNMENTS.filter(firm).filter(function (a) {
-      return a !== except &&
-        a.personId === personId && a.start <= (end || "9999-12-31") && (!a.end || a.end >= start);
-    })[0];
-    return hit || null;
-  }
-  function clashText(a) {
-    return "on " + projectName(a.projectId) + (a.end ? " until " + fmtDateCompact(a.end) : "");
-  }
-
-  // Defaulting to the date cover actually runs out saves the common case:
-  // the gap is the reason the project is in the list at all.
-  function fillAssignDates() {
-    var opening = needsResourcingList().filter(function (o) {
-      return o.project.id === assignSelect.value;
-    })[0];
-    if (!opening) return;
-    // Work with no dates of its own starts from today: the booking is what
-    // puts dates against it.
-    assignStart.value = isoDate(opening.gap || today);
-    assignEnd.value = opening.project.endDate || "";
-  }
-
-  // What else this person is booked on over these dates, as a plain statement.
-  // It is never a reason to hide them or refuse the booking: moving people
-  // between jobs is the whole point of the tab, and you can only do that if
-  // everyone is pickable.
-  function bookedNote(personId, start, end) {
-    var clash = clashFor(personId, start, end);
-    return clash ? "already " + clashText(clash) : "";
-  }
-
-  // Everyone, at the chosen level. People with nothing clashing come first, so
-  // the easy pick is the default, but anyone can be chosen.
-  function refreshPeople() {
-    var keep = assignPerson.value;
-    var rows = getPeople().filter(function (p) {
-      return !assignLevel.value || p.level === assignLevel.value;
-    }).map(function (p) {
-      return { person: p, note: bookedNote(p.id, assignStart.value, assignEnd.value) };
-    }).sort(function (a, b) {
-      return (a.note ? 1 : 0) - (b.note ? 1 : 0) || a.person.name.localeCompare(b.person.name);
-    });
-    assignPerson.innerHTML = rows.length
-      ? rows.map(function (r) {
-          return "<option value=\"" + esc(r.person.id) + "\">" + esc(r.person.name) +
-            " (" + esc(r.person.level) + ")" + (r.note ? " — " + esc(r.note) : "") + "</option>";
-        }).join("")
-      : "<option value=\"\" disabled>Nobody at " + esc(assignLevel.value) + " level</option>";
-    assignPerson.value = rows.some(function (r) { return r.person.id === keep; }) ? keep : (rows[0] ? rows[0].person.id : "");
-    showPersonNote();
-  }
-
-  // Says what the booking would sit on top of, if anything. A statement, not a stop.
-  function showPersonNote() {
-    var personId = assignPerson.value;
-    if (!personId) { assignInfo.textContent = ""; return; }
-    var note = bookedNote(personId, assignStart.value, assignEnd.value);
-    assignInfo.textContent = note
-      ? peopleById[personId].name + " is " + note + ". Booking this as well will double-book them."
-      : "";
-    showAssignError("");
-  }
-
-  // Assigning always starts from the work: you pick a row in the list of what
-  // needs cover, and the form asks only who, and for how long. The project is
-  // settled before the form opens, so there is nothing to choose here.
-  function openAssign(projectId) {
-    var opening = needsResourcingList().filter(function (o) {
-      return o.project.id === projectId;
-    })[0];
-    if (!assignOverlay || !opening) return;
-    var p = opening.project;
-
-    assignSelect.value = p.id;
-    assignFixed.textContent = p.name + " — " + p.client + " · " + stageLabel(p) +
-      (p.phase === "won" ? "" : " " + (p.likelihood || 0) + "%");
-    // Any level: a level filter here would hide the person you came in for.
-    assignLevel.value = "";
-    assignLevel.innerHTML = "<option value=\"\">Any level</option>" + LEVEL_ORDER.map(function (l) {
-      return "<option value=\"" + esc(l) + "\">" + esc(l) + "</option>";
-    }).join("");
-
-    fillAssignDates();
-    refreshPeople();
-    // Arriving from someone on the bench, the form opens on them.
-    var person = pendingPerson ? peopleById[pendingPerson] : null;
-    if (person && assignPerson.querySelector("option[value=\"" + pendingPerson + "\"]")) {
-      assignPerson.value = pendingPerson;
-    }
-    assignNote.textContent = "Choose who goes onto " + p.name + ".";
-    showPersonNote();
-    showAssignError("");
-    assignOverlay.hidden = false;
-    assignPerson.focus();
-  }
-
-  function closeAssign() {
-    if (!assignOverlay) return;
-    assignOverlay.hidden = true;
-    showAssignError("");
-  }
-
-  // Changing anything re-reads the form and restates what the person is on.
-  function refreshAssignForm() { refreshPeople(); showPersonNote(); }
-  if (assignPerson) assignPerson.addEventListener("change", showPersonNote);
-  if (assignLevel) assignLevel.addEventListener("change", refreshAssignForm);
-  if (assignStart) assignStart.addEventListener("change", refreshAssignForm);
-  if (assignEnd) assignEnd.addEventListener("change", refreshAssignForm);
-
-  var cancelAssign = document.getElementById("cancel-assign");
-  if (cancelAssign) cancelAssign.addEventListener("click", closeAssign);
-  if (assignOverlay) assignOverlay.addEventListener("click", function (e) {
-    if (e.target === assignOverlay) closeAssign();
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && assignOverlay && !assignOverlay.hidden) closeAssign();
-  });
-
-  // Clicks land on the detail panel, which is re-rendered wholesale, so the
-  // listener sits on the container rather than on each button.
-  if (detailEl) detailEl.addEventListener("click", function (e) {
-    var fromBench = e.target.closest("[data-show-openings]");
-    if (fromBench) {
-      // Remember who you set out to find work for, so the assign form opens
-      // on them rather than making you pick them out of the list again.
-      pendingPerson = fromBench.getAttribute("data-show-openings") || null;
-      openPanel = "needs-resourcing";
-      renderTeamAndSummary();
-      return;
-    }
-    var project = e.target.closest("[data-assign-project]");
-    if (project) openAssign(project.getAttribute("data-assign-project"));
-  });
-
-  if (assignForm) assignForm.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var personId = assignPerson.value;
-    var projectId = assignSelect.value;
-    if (!personId || !projectId || !assignStart.value) return;
-
-    // The only thing refused is a booking that makes no sense on its own terms.
-    // Everything else — double-booking, dates outside the project's own run —
-    // is the user's call: they can see what they are doing, and the timeline
-    // shows the result.
-    if (assignEnd.value && assignEnd.value < assignStart.value) {
-      return showAssignError("The end date falls before the start date.");
-    }
-
-    addAssignment({
-      personId: personId,
-      projectId: projectId,
-      start: assignStart.value,
-      end: assignEnd.value || null,
-    });
-    pendingPerson = null;        // they are on something now
-    closeAssign();
-    renderTeamAndSummary();
-  });
-
-  // ---- Editing a booking from the timeline ------------------------------------
-  // Undoing or changing an allocation used to mean remembering the project name and
-  // going to find it on the Projects tab. Clicking the bar you are already looking at
-  // opens that booking: move it, hand it to someone else, or take it off.
-  var bookingOverlay = document.getElementById("booking-overlay");
-  var bookingForm = document.getElementById("booking-form");
-  var bookingNote = document.getElementById("booking-note");
-  var bookingPerson = document.getElementById("booking-person");
-  var bookingProject = document.getElementById("booking-project");
-  var bookingStart = document.getElementById("booking-start");
-  var bookingEnd = document.getElementById("booking-end");
-  var bookingError = document.getElementById("booking-error");
-  var editingBooking = null;      // the assignment object being edited
-
-  function showBookingError(message) {
-    if (!bookingError) return;
-    bookingError.textContent = message;
-    bookingError.hidden = !message;
-  }
-
-  function openBooking(index) {
-    var a = ASSIGNMENTS[index];
-    if (!a || !bookingOverlay) return;
-    editingBooking = a;
-    // Both person and project are the bar you clicked, and stay fixed. This window
-    // is one person's booking on one project: the dates are the ones they work
-    // on it, not the project's own run, and nothing here touches anyone else.
-    var who = peopleById[a.personId];
-    bookingPerson.textContent = who ? who.name + " (" + who.level + ")" : a.personId;
-    var p = projectsById[a.projectId];
-    bookingProject.textContent = projectName(a.projectId) + " — " + clientName(a.projectId) +
-      (p && p.phase !== "won" ? " (opportunity)" : "");
-    bookingStart.value = a.start || "";
-    bookingEnd.value = a.end || "";
-    var runs = p && (p.startDate || p.endDate)
-      ? " The project itself runs " + fmtDate(p.startDate) + " – " + fmtDate(p.endDate) +
-        " and is not changed here."
-      : "";
-    bookingNote.textContent = "The dates " + (who ? who.name : "this person") + " is booked on this project." +
-      runs + (firm(a) ? "" : " The project is not yet won, so this booking is provisional.");
-    // Named for what it actually does to this booking, rather than the generic
-    // "remove booking": you are taking someone off a project, or off a pitch.
-    if (removeBooking) removeBooking.textContent = firm(a) ? "Remove from project" : "Remove from opportunity";
-    showBookingError("");
-    bookingOverlay.hidden = false;
-    bookingStart.focus();
-  }
-
-  function closeBooking() {
-    if (!bookingOverlay) return;
-    bookingOverlay.hidden = true;
-    editingBooking = null;
-    showBookingError("");
-  }
-
-  var timelineEl = document.getElementById("team-timeline");
-  if (timelineEl) timelineEl.addEventListener("click", function (e) {
-    var bar = e.target.closest("[data-booking]");
-    if (bar) openBooking(Number(bar.dataset.booking));
-  });
-
-  if (bookingForm) bookingForm.addEventListener("submit", function (e) {
-    e.preventDefault();
-    if (!editingBooking) return;
-    var personId = editingBooking.personId;       // fixed: the bar you clicked
-    var start = bookingStart.value;
-    var end = bookingEnd.value;
-    if (!personId || !start) return;
-
-    // Same rule as the assign form: only incoherent dates are refused. Moving
-    // a booking is how you take someone off one thing and put them on another,
-    // so it cannot be the thing that is blocked.
-    if (end && end < start) return showBookingError("The end date falls before the start date.");
-
-    editingBooking.start = start;
-    editingBooking.end = end || null;
-    saveAssignments();
-    closeBooking();
-    refreshIndexes();
-    renderTeamAndSummary();
-  });
-
-  // Taking someone off work is the one irreversible thing in this window, so it
-  // asks first — and says which kind of work it is, because coming off a live
-  // project leaves a hole to fill, while dropping a provisional booking does not.
-  var removeBooking = document.getElementById("remove-booking");
-  var removeOverlay = document.getElementById("remove-overlay");
-  var removeTitle = document.getElementById("remove-title");
-  var removeNote = document.getElementById("remove-note");
-
-  function closeRemove() {
-    if (removeOverlay) removeOverlay.hidden = true;
-  }
-
-  if (removeBooking) removeBooking.addEventListener("click", function () {
-    if (!editingBooking || !removeOverlay) return;
-    var a = editingBooking;
-    var who = peopleById[a.personId] ? peopleById[a.personId].name : a.personId;
-    var live = firm(a);
-    removeTitle.textContent = live ? "Remove from project" : "Remove from opportunity";
-    // Whether this actually leaves the project uncovered, rather than assuming it
-    // does. Taking one of three people off a project is often the plan — work
-    // tapering towards the end — and only a day with nobody on it is a gap.
-    var project = projectsById[a.projectId];
-    var gap = project ? firstUncoveredDate(project, today, a) : null;
-    var consequence = gap
-      ? " That leaves nobody on it from " + fmtDate(gap) + ", so it will show as needing resourcing."
-      : project && project.startDate && project.endDate
-        ? " The rest of the team still covers the run, so the project stays resourced."
-        : "";
-    removeNote.textContent = live
-      ? "Take " + who + " off " + projectName(a.projectId) + " for " + clientName(a.projectId) + "?" + consequence
-      : "Take " + who + " off the " + projectName(a.projectId) + " opportunity for " + clientName(a.projectId) +
-        "? Nothing is signed yet, so this only undoes the provisional booking — " + who +
-        " goes back to being free for those dates.";
-    removeOverlay.hidden = false;
-    document.getElementById("cancel-remove").focus();
-  });
-
-  var confirmRemove = document.getElementById("confirm-remove");
-  if (confirmRemove) confirmRemove.addEventListener("click", function () {
-    if (!editingBooking) return;
-    setAssignments(ASSIGNMENTS.filter(function (a) { return a !== editingBooking; }));
-    closeRemove();
-    closeBooking();
-    renderTeamAndSummary();
-  });
-
-  var cancelRemove = document.getElementById("cancel-remove");
-  if (cancelRemove) cancelRemove.addEventListener("click", closeRemove);
-  if (removeOverlay) removeOverlay.addEventListener("click", function (e) {
-    if (e.target === removeOverlay) closeRemove();
-  });
-  // The confirmation sits on top of the booking window, so Escape closes it
-  // first and leaves the booking open rather than throwing away both.
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && removeOverlay && !removeOverlay.hidden) {
-      e.stopPropagation();
-      closeRemove();
-    }
-  }, true);
-
-  var cancelBooking = document.getElementById("cancel-booking");
-  if (cancelBooking) cancelBooking.addEventListener("click", closeBooking);
-  if (bookingOverlay) bookingOverlay.addEventListener("click", function (e) {
-    if (e.target === bookingOverlay) closeBooking();
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && bookingOverlay && !bookingOverlay.hidden) closeBooking();
   });
 
   // The first date in [from, to] where someone has no assignment covering them,
@@ -1995,13 +1353,11 @@
           ? fmtDate(item.a.start) + " to " + fmtDate(item.a.end)
           : "from " + fmtDate(item.a.start) + ", open ended";
         var pending = !firm(item.a);
-        // Each bar is the booking itself, so it is also the way to change it:
-        // the thing you are looking at when you spot the problem is the control.
-        return "<button type=\"button\" class=\"tl-bar st-" + (projectsById[item.a.projectId] ? projectsById[item.a.projectId].phase : "won") + "\" " +
+        // Read-only: bookings are maintained in the workbook.
+        return "<div class=\"tl-bar st-" + (projectsById[item.a.projectId] ? projectsById[item.a.projectId].phase : "won") + "\" " +
           "style=\"left:" + left + "%;width:" + width + "%;top:" + (item.lane * LANE_H + 6) + "px\" " +
-          "data-booking=\"" + ASSIGNMENTS.indexOf(item.a) + "\" " +
-          "title=\"" + name + " · " + dates + (pending ? " · not yet confirmed" : "") + " · click to edit\">" +
-          "<span class=\"tl-bar-label\">" + name + "</span></button>";
+          "title=\"" + name + " · " + dates + (pending ? " · not yet confirmed" : "") + "\">" +
+          "<span class=\"tl-bar-label\">" + name + "</span></div>";
       }).join("");
 
       // One line per lane so each client/project pair sits level with its bar.
@@ -2038,15 +1394,6 @@
   });
 
   renderTeamAndSummary();
-
-  // Arriving from an opportunity card ("Needs resourcing") lands on the list with
-  // that project's assign form already open.
-  var wanted = typeof URLSearchParams !== "undefined" ? new URLSearchParams(location.search).get("assign") : null;
-  if (wanted && needsResourcingList().some(function (o) { return o.project.id === wanted; })) {
-    openPanel = "needs-resourcing";
-    renderTeamAndSummary();
-    openAssign(wanted);
-  }
 
 
   // Leavers. Joiners live behind the "New joiners next 30 days" tile.
