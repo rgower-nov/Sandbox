@@ -41,58 +41,36 @@ function mountRevenueView(opts) {
     return Math.round((b - a) / 86400000) + 1;
   }
 
-  // Sum of each won project's value falling between the FY start and today,
-  // prorated by how much of the project's run that window covers. Clipped at
-  // 1 Apr, so a project that began in a prior FY only contributes the part of
-  // it earnt in this one.
+  // Revenue now comes from Calc.revenueBetween: T&M is rate x working days per
+  // assignment, Fixed Fee is the agreed total on a 30/360 schedule. Each
+  // project answers "how much falls between these two dates", so earnt-to-date,
+  // still-to-deliver and each month are all the same question.
+  function isDated(p) { return !!(p.startDate && p.endDate); }
+
+  // Won revenue earnt between the FY start and today.
   function ytdRevenue(fy) {
     return projects.filter(function (p) { return p.phase === "won"; }).reduce(function (sum, p) {
-      if (!p.startDate || !p.endDate || !p.value) return sum;
-      var start = new Date(p.startDate), end = new Date(p.endDate);
-      var totalDays = daysInclusive(start, end);
-      if (totalDays <= 0) return sum;
-      var overlapStart = start > fy.start ? start : fy.start;
-      var overlapEnd = end < today ? end : today;
-      if (overlapEnd < overlapStart) return sum;
-      var overlapDays = daysInclusive(overlapStart, overlapEnd);
-      return sum + p.value * (overlapDays / totalDays);
+      return sum + Calc.revenueBetween(p, fy.start, today);
     }, 0);
   }
 
-  // The portion of each won (confirmed) project's value that falls between
-  // today and FY end, prorated by how much of the project's run that overlap covers.
+  // Won revenue from tomorrow to FY end: today's share is already in YTD.
   function forecastSignedWork(fy, today) {
+    var from = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
     return projects.filter(function (p) { return p.phase === "won"; }).reduce(function (sum, p) {
-      if (!p.startDate || !p.endDate || !p.value) return sum;
-      var start = new Date(p.startDate), end = new Date(p.endDate);
-      var totalDays = daysInclusive(start, end);
-      if (totalDays <= 0) return sum;
-      // From tomorrow, not today: today's share is already in YTD.
-      var from = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-      var overlapStart = start > from ? start : from;
-      var overlapEnd = end < fy.end ? end : fy.end;
-      if (overlapEnd < overlapStart) return sum;
-      var overlapDays = daysInclusive(overlapStart, overlapEnd);
-      return sum + p.value * (overlapDays / totalDays);
+      return sum + Calc.revenueBetween(p, from, fy.end);
     }, 0);
   }
 
   // Weighted value of everything still in the pipeline, counting only the part
-  // that lands inside this FY — otherwise work running into next year inflates
-  // a figure the monthly chart can't show. Undated pipeline has no run to
-  // prorate, so it's taken as landing in this FY in full; the chart spreads it
-  // across the months still to come, which keeps the two in step.
+  // that lands inside this FY. Undated pipeline has no run to place, so its
+  // whole value is taken as landing in this FY; the chart spreads it across the
+  // months still to come, which keeps the two in step.
   function forecastWeightedPipeline(fy) {
     return projects.filter(function (p) { return p.phase !== "won"; }).reduce(function (sum, p) {
-      var weighted = (p.value || 0) * ((p.likelihood || 0) / 100);
-      if (!p.startDate || !p.endDate || !p.value) return sum + weighted;
-      var start = new Date(p.startDate), end = new Date(p.endDate);
-      var totalDays = daysInclusive(start, end);
-      if (totalDays <= 0) return sum;
-      var overlapStart = start > fy.start ? start : fy.start;
-      var overlapEnd = end < fy.end ? end : fy.end;
-      if (overlapEnd < overlapStart) return sum;
-      return sum + weighted * (daysInclusive(overlapStart, overlapEnd) / totalDays);
+      var w = (p.likelihood || 0) / 100;
+      if (!isDated(p)) return sum + (p.value || 0) * w;
+      return sum + Calc.revenueBetween(p, fy.start, fy.end) * w;
     }, 0);
   }
 
@@ -198,7 +176,6 @@ function mountRevenueView(opts) {
       p: p,
       start: new Date(p.startDate),
       end: new Date(p.endDate),
-      totalDays: daysInclusive(new Date(p.startDate), new Date(p.endDate)),
       won: p.phase === "won",
       weight: p.phase === "won" ? 1 : (p.likelihood || 0) / 100,
     };
@@ -211,11 +188,11 @@ function mountRevenueView(opts) {
   function deliveredIn(d, m) {
     if (!d.won) return 0;
     var delEnd = m.end < today ? m.end : today;
-    return d.p.value * (overlapDays(d.start, d.end, m.start, delEnd) / d.totalDays);
+    return Calc.revenueBetween(d.p, m.start, delEnd);
   }
   function forecastIn(d, m) {
     var foreStart = m.start > tomorrow ? m.start : tomorrow;
-    return d.p.value * d.weight * (overlapDays(d.start, d.end, foreStart, m.end) / d.totalDays);
+    return Calc.revenueBetween(d.p, foreStart, m.end) * d.weight;
   }
 
   months.forEach(function (m) {
@@ -229,7 +206,7 @@ function mountRevenueView(opts) {
   // totals less than the headline. With nothing to say when it falls, it's
   // spread evenly across the months that haven't finished yet.
   var undatedPipeline = projects.filter(function (p) {
-    return p.phase !== "won" && !(p.startDate && p.endDate && p.value);
+    return p.phase !== "won" && !isDated(p);
   }).reduce(function (sum, p) {
     return sum + (p.value || 0) * ((p.likelihood || 0) / 100);
   }, 0);
@@ -546,17 +523,20 @@ function mountRevenueView(opts) {
 
     // Scoped views count only the leave of the people on that client's work,
     // and say whose leave it is.
-    var leaveMeta = "across " + people(s.leavePeople) + (opts.leaveNote ? " (" + opts.leaveNote + ")" : "");
+    // No absence data in the MVP, so the column is left out rather than showing "None" throughout.
+    var hasLeave = typeof ABSENCES !== "undefined" && ABSENCES.length > 0;
+    var leaveMeta ="across " + people(s.leavePeople) + (opts.leaveNote ? " (" + opts.leaveNote + ")" : "");
     var leaveBody = s.leave > 0
       ? "<ul class=\"insight-col-list\"><li><span class=\"insight-col-name\">" + plural(s.leave, "day") + "</span>" +
         "<span class=\"insight-col-meta\">" + leaveMeta + "</span></li></ul>"
       : "<p class=\"insight-col-empty\">None</p>";
 
-    return [
+    var cols = [
       { title: "Starting", count: s.starting.length, body: projectList(s.starting) },
       { title: "Ending", count: s.ending.length, body: projectList(s.ending) },
-      { title: "Leave", count: null, body: leaveBody },
-    ].map(function (c) {
+    ];
+    if (hasLeave) cols.push({ title: "Leave", count: null, body: leaveBody });
+    return cols.map(function (c) {
       return "<div class=\"insight-col\">" +
         "<h4 class=\"insight-col-title\">" + c.title +
         (c.count == null ? "" : "<span class=\"insight-col-count\">" + c.count + "</span>") +

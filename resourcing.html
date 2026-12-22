@@ -26,9 +26,6 @@
         <span class="sidebar-user-name">Lucas Olgers</span>
         <span class="sidebar-user-role">Novatus Advisory</span>
       </span>
-      <a href="data.html" target="_blank" class="sidebar-cog" title="Edit underlying data (temporary)" aria-label="Edit underlying data">
-        <svg viewBox="0 0 24 24" class="sidebar-cog-icon" aria-hidden="true"><path fill="currentColor" d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm8.94-2.5a7.77 7.77 0 0 0-.14-1.47l2.03-1.58a.75.75 0 0 0 .18-.95l-2-3.46a.75.75 0 0 0-.9-.33l-2.37.96a7.9 7.9 0 0 0-1.27-.74l-.36-2.52a.75.75 0 0 0-.74-.65h-4a.75.75 0 0 0-.74.65l-.36 2.52c-.46.2-.89.45-1.27.74l-2.37-.96a.75.75 0 0 0-.9.33l-2 3.46a.75.75 0 0 0 .18.95l2.03 1.58a7.77 7.77 0 0 0 0 2.94l-2.03 1.58a.75.75 0 0 0-.18.95l2 3.46c.18.32.57.44.9.33l2.37-.96c.38.29.81.54 1.27.74l.36 2.52c.06.37.38.65.74.65h4c.37 0 .68-.28.74-.65l.36-2.52c.46-.2.89-.45 1.27-.74l2.37.96c.33.11.72-.01.9-.33l2-3.46a.75.75 0 0 0-.18-.95l-2.03-1.58c.09-.48.14-.97.14-1.47Z"/></svg>
-      </a>
     </div>
   </aside>
 
@@ -83,86 +80,10 @@
     </section>
   </main>
 
-  <div class="modal-overlay" id="assign-overlay" hidden>
-    <div class="modal">
-      <h2>Assign</h2>
-      <p class="card-subtitle" id="assign-person-note"></p>
-      <form id="assign-form">
-        <div class="form-field" id="assign-level-field">
-          <label for="assign-level">Seniority needed</label>
-          <select id="assign-level"></select>
-        </div>
-        <div class="form-field">
-          <label for="assign-person">Person</label>
-          <select id="assign-person" required></select>
-        </div>
-        <div class="form-field">
-          <label>Project</label>
-          <!-- Settled before this form opens: the row you clicked. -->
-          <input type="hidden" id="assign-project">
-          <p class="field-static" id="assign-project-fixed"></p>
-        </div>
-        <div class="form-field">
-          <label for="assign-start">Start date</label>
-          <input type="date" id="assign-start" required>
-        </div>
-        <div class="form-field">
-          <label for="assign-end">End date <span class="muted-note">(leave blank for ongoing)</span></label>
-          <input type="date" id="assign-end">
-        </div>
-        <p class="card-subtitle" id="assign-info"></p>
-        <p class="form-error" id="assign-error" hidden></p>
-        <div class="modal-actions">
-          <button type="button" class="btn" id="cancel-assign">Cancel</button>
-          <button type="submit" class="btn primary">Assign</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
-  <div class="modal-overlay" id="remove-overlay" hidden>
-    <div class="modal">
-      <h2 id="remove-title">Remove from project</h2>
-      <p class="card-subtitle" id="remove-note"></p>
-      <div class="modal-actions">
-        <button type="button" class="btn" id="cancel-remove">Keep the booking</button>
-        <button type="button" class="btn danger" id="confirm-remove">Remove</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="booking-overlay" hidden>
-    <div class="modal">
-      <h2>Edit booking</h2>
-      <p class="card-subtitle" id="booking-note"></p>
-      <form id="booking-form">
-        <div class="form-field">
-          <label>Person</label>
-          <p class="field-static" id="booking-person"></p>
-        </div>
-        <div class="form-field">
-          <label>Project</label>
-          <p class="field-static" id="booking-project"></p>
-        </div>
-        <div class="form-field">
-          <label for="booking-start">Start date</label>
-          <input type="date" id="booking-start" required>
-        </div>
-        <div class="form-field">
-          <label for="booking-end">End date <span class="muted-note">(leave blank for ongoing)</span></label>
-          <input type="date" id="booking-end">
-        </div>
-        <p class="form-error" id="booking-error" hidden></p>
-        <div class="modal-actions">
-          <button type="button" class="link-btn danger" id="remove-booking">Remove from project</button>
-          <button type="button" class="btn" id="cancel-booking">Cancel</button>
-          <button type="submit" class="btn primary">Save booking</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
+  <script src="calc.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
+  <script src="editor.js"></script>
 </body>
 </html>

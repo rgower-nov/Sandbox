@@ -31,7 +31,7 @@ The site will be live at `https://rgower-nov.github.io/Sandbox/`
 - `resourcing.html` - Team resourcing page
 - `app.js` - Main application logic
 - `data.js` - Data management
-- `data-editor.js` - Data editing interface
+- `calc.js` - Revenue, joiner/leaver and validation calculations (tested by `tests.html`)
 - `revenue-view.js` - Revenue view logic
 - `styles.css` - Styling
 - `novatus-logo.png` - Novatus branding

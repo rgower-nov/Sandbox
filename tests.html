@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Calc tests</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; }
+    .pass { color: #2a7a3b; } .fail { color: #b3261e; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Calc tests</h1>
+  <p id="summary"></p>
+  <ul id="results"></ul>
+  <script src="calc.js"></script>
+  <script>
+    var passed = 0, failed = 0, list = document.getElementById("results");
+    function check(name, actual, expected) {
+      var ok = typeof expected === "number" ? Math.abs(actual - expected) < 0.005 : actual === expected;
+      ok ? passed++ : failed++;
+      var li = document.createElement("li");
+      li.className = ok ? "pass" : "fail";
+      li.textContent = (ok ? "PASS " : "FAIL ") + name + (ok ? "" : " — expected " + expected + ", got " + actual);
+      list.appendChild(li);
+    }
+
+    // Working days (Mon-Fri only)
+    check("weekdays: Mon 5 Jan 2026 to Sun 11 Jan 2026 = 5", Calc.weekdaysBetween("2026-01-05", "2026-01-11"), 5);
+    check("weekdays: Sat to Sun = 0", Calc.weekdaysBetween("2026-01-10", "2026-01-11"), 0);
+    check("weekdays: 1 Jan to 31 Dec 2026 = 261", Calc.weekdaysBetween("2026-01-01", "2026-12-31"), 261);
+    check("weekdays: single Wednesday = 1", Calc.weekdaysBetween("2026-01-07", "2026-01-07"), 1);
+
+    // 30/360
+    check("days360: 1 Jan to 1 Jan next year = 360", Calc.days360("2026-01-01", "2027-01-01"), 360);
+    var sched = Calc.fixedSchedule("2026-01-01", "2026-12-31", 360000);
+    check("fixed: 12 monthly segments", sched.length, 12);
+    check("fixed: each full month = 30k", sched[0].amount, 30000);
+    check("fixed: segments add to total", sched.reduce(function (s, g) { return s + g.amount; }, 0), 360000);
+    var half = Calc.fixedSchedule("2026-01-16", "2026-12-31", 345000);
+    check("fixed: start 16 Jan gives half a month first", half[0].amount / half[1].amount, 0.5);
+    check("fixed: partial start still totals", half.reduce(function (s, g) { return s + g.amount; }, 0), 345000);
+
+    // Revenue
+    var fixed = { feeType: "Fixed Fee", schedule: sched };
+    check("revenue: fixed fee whole year", Calc.revenueBetween(fixed, "2026-01-01", "2026-12-31"), 360000);
+    check("revenue: fixed fee Q1", Calc.revenueBetween(fixed, "2026-01-01", "2026-03-31"), 90000);
+    check("revenue: fixed fee outside range", Calc.revenueBetween(fixed, "2027-01-01", "2027-02-01"), 0);
+    var d = Calc.dayNum;
+    var tm = { feeType: "T&M", lines: [{ from: d("2026-01-05"), to: d("2026-01-16"), rate: 1000, billable: true }] };
+    check("revenue: T&M 2 weeks at 1000/day = 10000", Calc.revenueBetween(tm, "2026-01-01", "2026-12-31"), 10000);
+    check("revenue: T&M first week only = 5000", Calc.revenueBetween(tm, "2026-01-05", "2026-01-09"), 5000);
+    var tmNo = { feeType: "T&M", lines: [{ from: d("2026-01-05"), to: d("2026-01-16"), rate: 1000, billable: false }] };
+    check("revenue: non-billable line ignored", Calc.revenueBetween(tmNo, "2026-01-01", "2026-12-31"), 0);
+
+    // Dataset: joiners / leavers / warnings
+    var raw = {
+      people: [
+        { email: "a@x.com", name: "Ann", level: "Consultant", start: "2020-01-01", end: null },
+        { email: "b@x.com", name: "Bob", level: "Consultant", start: "2020-01-01", end: "2026-06-20" },
+        { email: "c@x.com", name: "Cat", level: "Consultant", start: "2026-08-01", end: null },
+      ],
+      projects: [
+        { account: "Acme", name: "Alpha", status: "Active", probability: null, start: "2026-01-01", end: "2026-12-31", feeType: "Fixed Fee", fixedFee: 120000 },
+        { account: "Acme", name: "Beta", status: "Pipeline", probability: 0.5, start: "2026-09-01", end: "2026-12-31", feeType: "T&M", fixedFee: null },
+      ],
+      assignments: [
+        { project: "Acme | Alpha", who: "Bob", start: null, end: null, rate: null },
+        { project: "Acme | Beta", who: "Ann", start: "2026-09-01", end: "2026-09-30", rate: 800 },
+        { project: "Acme | Beta", who: "Ann", start: "2026-10-01", end: "2026-10-31", rate: null },
+        { project: "Acme | Nope", who: "Ann", start: null, end: null, rate: 500 },
+      ],
+    };
+    var ds = Calc.buildDataset(raw, new Date(2026, 5, 15));
+    check("dataset: 3 people in total", ds.people.length, 3);
+    check("dataset: 2 employed today (Cat not started)", ds.employed.length, 2);
+    var leavers = ds.joinersLeavers.filter(function (j) { return j.type === "leaver"; });
+    var joiners = ds.joinersLeavers.filter(function (j) { return j.type === "joiner"; });
+    check("dataset: one leaver (Bob)", leavers.length === 1 && leavers[0].name === "Bob", true);
+    check("dataset: Bob is on Alpha", leavers[0] && leavers[0].project, "Alpha");
+    check("dataset: Bob backfill required (won work continues)", leavers[0] && leavers[0].backfillRequired, true);
+    check("dataset: one joiner (Cat)", joiners.length === 1 && joiners[0].name === "Cat", true);
+    var alpha = ds.projects.filter(function (p) { return p.name === "Alpha"; })[0];
+    check("dataset: Alpha is won at 100%", alpha.phase === "won" && alpha.likelihood === 100, true);
+    check("dataset: Alpha value = fixed total", alpha.value, 120000);
+    var beta = ds.projects.filter(function (p) { return p.name === "Beta"; })[0];
+    check("dataset: Beta likelihood 50", beta.likelihood, 50);
+    check("dataset: Beta T&M value = 800 x 22 September weekdays", beta.value, 800 * 22);
+    var msgs = ds.warnings.map(function (w) { return w.message; }).join(" | ");
+    check("warnings: unknown project flagged", /Nope/.test(msgs), true);
+    check("warnings: missing T&M rate flagged", /rate/i.test(msgs), true);
+
+    // Entry form validation
+    var people = raw.people;
+    function errs(p, rows, other) { return Calc.validateProject(p, rows, { people: people, otherKeys: other || [] }); }
+    var good = { account: "Acme", name: "Gamma", status: "Pipeline", probability: 0.4, start: "2026-09-01", end: "2026-10-31", feeType: "T&M", fixedFee: null };
+    check("validate: good T&M deal + team has no errors", errs(good, [{ who: "Ann", start: null, end: null, rate: 900 }]).length, 0);
+    check("validate: empty team is fine", errs(good, []).length, 0);
+    check("validate: missing client and name", errs({ status: "Active", start: "2026-01-01", end: "2026-02-01", feeType: "T&M" }, []).length, 2);
+    check("validate: duplicate key blocked", errs(good, [], ["Acme | Gamma"]).length, 1);
+    check("validate: pipeline needs probability", errs({ account: "A", name: "B", status: "Pipeline", start: "2026-01-01", end: "2026-02-01", feeType: "T&M" }, []).length, 1);
+    check("validate: end before start", errs({ account: "A", name: "B", status: "Active", start: "2026-03-01", end: "2026-02-01", feeType: "T&M" }, []).length, 1);
+    check("validate: fixed fee needs total", errs({ account: "A", name: "B", status: "Active", start: "2026-01-01", end: "2026-02-01", feeType: "Fixed Fee" }, []).length, 1);
+    check("validate: T&M row needs rate", errs(good, [{ who: "Ann", rate: null }]).length, 1);
+    check("validate: fixed fee row needs no rate", errs({ account: "A", name: "B", status: "Active", start: "2026-01-01", end: "2026-02-01", feeType: "Fixed Fee", fixedFee: 5000 }, [{ who: "Ann", rate: null }]).length, 0);
+    check("validate: same person twice", errs(good, [{ who: "Ann", rate: 1 }, { who: "Ann", rate: 1 }]).length, 1);
+    check("validate: same role twice is fine", errs(good, [{ who: "Consultant (TBC)", rate: 1 }, { who: "Consultant (TBC)", rate: 1 }]).length, 0);
+    check("validate: unknown person", errs(good, [{ who: "Zed", rate: 1 }]).length, 1);
+    check("validate: error carries its tab", errs(good, [{ who: "Zed", rate: 1 }])[0].tab, "team");
+    var pv = Calc.previewProject(good, [{ who: "Ann", start: null, end: null, rate: 1000 }], people);
+    check("preview: T&M = rate x weekdays over the project dates", pv.value, 1000 * Calc.weekdaysBetween("2026-09-01", "2026-10-31"));
+    var pf = Calc.previewProject({ account: "A", name: "B", status: "Active", start: "2026-01-01", end: "2026-12-31", feeType: "Fixed Fee", fixedFee: 360000 }, [], people);
+    check("preview: fixed fee value is the typed total", pf.value, 360000);
+
+
+    // Lost work
+    var raw2 = {
+      people: people,
+      projects: [
+        { account: "Acme", name: "Keep", status: "Active", probability: null, start: "2026-01-01", end: "2026-12-31", feeType: "Fixed Fee", fixedFee: 120000 },
+        { account: "Acme", name: "Gone", status: "Lost", probability: null, lostReason: "Went with a competitor", start: "2026-09-01", end: "2026-09-30", feeType: "T&M", fixedFee: null },
+      ],
+      assignments: [
+        { project: "Acme | Gone", who: "Ann", start: null, end: null, rate: 800 },
+        { project: "Acme | Gone", who: "Consultant (TBC)", start: null, end: null, rate: 700 },
+        { project: "Acme | Keep", who: "Ann", start: null, end: null, rate: null },
+      ],
+    };
+    var ds2 = Calc.buildDataset(raw2, new Date(2026, 5, 15));
+    check("lost: not in the live projects", ds2.projects.length, 1);
+    check("lost: kept in its own list", ds2.lost.length, 1);
+    check("lost: reason kept", ds2.lost[0].lostReason, "Went with a competitor");
+    check("lost: value is what it would have been worth", ds2.lost[0].value, 22 * 800 + 22 * 700);
+    check("lost: team is not booked (only Keep's row)", ds2.assignments.length, 1);
+    check("lost: no open role raised", ds2.roleAssignments.length, 0);
+    check("lost: not in account revenue", ds2.accountRevenue[0].value, 120000);
+    check("lost: no warnings", ds2.warnings.length, 0);
+    check("validate: lost needs no probability or rate", Calc.validateProject({ account: "A", name: "B", status: "Lost", start: "2026-01-01", end: "2026-02-01", feeType: "T&M" }, [{ who: "Ann", rate: null }], { people: people, otherKeys: [] }).length, 0);
+
+
+    document.getElementById("summary").innerHTML =
+      "<strong class=\"" + (failed ? "fail" : "pass") + "\">" + passed + " passed, " + failed + " failed</strong>";
+  </script>
+</body>
+</html>
