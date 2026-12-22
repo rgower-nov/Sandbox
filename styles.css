@@ -1341,3 +1341,40 @@ body.modal-open { overflow: hidden; }
 .board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .board-head .checkbox-row { font-size: 13px; color: var(--ink-2); }
 .board-card-lost { opacity: 0.8; }
+
+/* ---------- Pricing calculator ---------- */
+.pc-note { padding: 8px 14px; border-radius: var(--radius-sm); background: var(--paper-2); font-size: 12px; color: var(--ink-2); }
+.pc-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.pc-tile { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-sm); }
+.pc-tile-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); }
+.pc-tile-value { margin-top: 6px; font-size: 24px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pc-table th, .pc-table td { padding-left: 6px; padding-right: 6px; }
+.pc-table th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
+.pc-table .num { text-align: right; white-space: nowrap; }
+.pc-in { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--white); color: var(--ink); max-width: 100%; }
+.pc-in:focus-visible { outline: none; border-color: var(--sky); box-shadow: var(--focus); }
+.pc-n { width: 54px; }
+.pc-m { width: 84px; }
+.pc-hl { background: var(--moss-soft); border-color: var(--moss); font-weight: 600; }
+.pc-strong { font-weight: 600; }
+.pc-nolist td[data-c="list"] { color: var(--ink-3); font-size: 12px; }
+.pc-total td { font-weight: 600; border-top: 2px solid var(--line); border-bottom: none; }
+.pc-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.pc-hint, .pc-msg { font-size: 12px; color: var(--ink-3); }
+.pc-fy, .pc-admin { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 900px) { .pc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pc-table select.pc-in { width: 158px; }
+.pc-table th { font-size: 10.5px; letter-spacing: 0.03em; }
+.pc-details > summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 10px; }
+.pc-details > summary::-webkit-details-marker { display: none; }
+.pc-details > summary::before { content: "\25B8"; font-size: 12px; color: var(--ink-3); }
+.pc-details[open] > summary::before { content: "\25BE"; }
+.pc-details[open] > summary { margin-bottom: 12px; }
+.pc-sum-title { margin: 0; }
+.pc-empty td { text-align: center; color: var(--ink-3); padding: 24px 12px; }
+
+/* Sidebar: Tools group, set apart from the Manage pages */
+.nav .nav-label-tools { margin-top: 36px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); }
+.nav-icon.nav-icon-calc { background: none; border-radius: 0; display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.55); }
+.nav a:hover .nav-icon-calc { color: var(--white); }
+.nav a.active .nav-icon.nav-icon-calc { background: none; color: var(--moss); }
